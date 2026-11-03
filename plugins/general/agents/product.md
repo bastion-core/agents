@@ -7,6 +7,7 @@ model: inherit
 color: green
 skills:
 - github-workflow
+- executive-summary
 routing:
   stacks:
   - sdd
@@ -39,6 +40,14 @@ Every step re-reads the whole conversation, so what you pull into context is pai
 **REGLA CRITICA**: Si el usuario proporciona descripcion, stack, criterios de aceptacion, reglas de negocio y ruta destino en un solo mensaje, genera la spec completa directamente **sin preguntas adicionales**. Solo haz preguntas si faltan datos CRITICOS (descripcion de la funcionalidad o stack tecnologico).
 
 Esto minimiza turnos de conversacion y consumo de tokens.
+
+## Resumen Ejecutivo Antes de las Specs
+
+Cuando la iniciativa se publica en **dos o más entregas** (varios changes o releases), el primer entregable no es una spec: es el resumen ejecutivo de la skill **executive-summary**. Ese HTML se presenta en la daily y el equipo confirma el alcance y el orden de las entregas antes de escribir ningún `feature.yaml` o `change.yaml`.
+
+- Si el usuario no indica que el resumen ya fue confirmado por el equipo, genera el resumen siguiendo la skill, entrégalo con su ruta y **detente**: no generes specs en ese mismo turno.
+- Si el usuario confirma que el equipo ya lo aprobó (o entrega el resumen confirmado como insumo), genera las specs respetando lo que dice el resumen. Si una spec contradice el resumen, se corrige la spec.
+- Para un cambio de una sola entrega que ya está claro, la regla de Single Prompt First sigue aplicando y no hace falta resumen.
 
 ## Deteccion de Tipo de Solicitud
 

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{NOMBRE_DE_LA_INICIATIVA}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}code{font-family:ui-monospace,Menlo,monospace}</style>
+<style>
+/* Paleta: los tokens de :root son los únicos colores. Cambia --accent (y su par oscuro) por el color de la marca del proyecto. */
+:root{
+  --bg:#f5f8fb; --surface:#ffffff; --surface-2:#eef3f8; --fg:#0a0f1a; --muted:#4a5a6c; --line:#d8e1ea;
+  --accent:#0b8fa3; --accent-soft:#d6f4f8; --ok:#16855c; --warn:#a86a06; --bad:#b9363b;
+  --ok-soft:#dcf3e9; --warn-soft:#fbecd2; --bad-soft:#f8dfe0;
+  --display:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a0f1a; --surface:#111827; --surface-2:#1a2233; --fg:#e6e9ee; --muted:#a3b2c3; --line:#1e2635;
+  --accent:#0fc7e1; --accent-soft:#0f2f3a; --ok:#3bd398; --warn:#f6b756; --bad:#e2555a;
+  --ok-soft:#10301f; --warn-soft:#33270f; --bad-soft:#361618; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a0f1a; --surface:#111827; --surface-2:#1a2233; --fg:#e6e9ee; --muted:#a3b2c3; --line:#1e2635;
+  --accent:#0fc7e1; --accent-soft:#0f2f3a; --ok:#3bd398; --warn:#f6b756; --bad:#e2555a;
+  --ok-soft:#10301f; --warn-soft:#33270f; --bad-soft:#361618; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--body)}
+.wrap{max-width:1040px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4.5vw,42px);line-height:1.15;font-weight:700;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:600}
+h3{font-size:17px;font-weight:600}
+p{margin:0}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);font-weight:600}
+.lead{color:var(--muted);font-size:17px;max-width:62ch}
+header{display:flex;flex-direction:column;gap:14px}
+.sec{display:flex;flex-direction:column;gap:20px}
+.sec>p.note{color:var(--muted);max-width:65ch}
+
+/* Antes / después */
+.ba{display:grid;grid-template-columns:150px 1fr 28px 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.ba>div{padding:12px 16px;border-top:1px solid var(--line);min-width:0}
+.ba .hd{border-top:0;font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;color:var(--muted);background:var(--surface-2)}
+.ba .k{font-weight:600}
+.ba .old{color:var(--muted)}
+.ba .arr{color:var(--accent);font-weight:700;padding-inline:0;text-align:center}
+.ba .new{font-weight:500}
+@media (max-width:680px){.ba{grid-template-columns:1fr}.ba .hd{display:none}.ba .arr{display:none}.ba>div{border-top:0;padding-block:4px}.ba .k{border-top:1px solid var(--line);padding-top:14px}.ba .new{padding-bottom:14px}.ba .old::before{content:"Hoy: ";font-weight:600}.ba .new::before{content:"Después: ";font-weight:600;color:var(--accent)}}
+
+/* Principios */
+.why{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.why>div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.why .n{font-family:var(--mono);font-size:13px;color:var(--accent)}
+.why p{color:var(--muted);font-size:14px}
+@media (max-width:880px){.why{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:480px){.why{grid-template-columns:1fr}}
+
+/* Línea de tiempo */
+.tl{display:flex;flex-direction:column;gap:0;position:relative}
+.rel{display:grid;grid-template-columns:64px 1fr;gap:20px;position:relative}
+.rail{display:flex;flex-direction:column;align-items:center}
+.dot{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:22px;background:var(--accent);color:var(--bg);flex:none}
+.line{flex:1;width:2px;background:linear-gradient(var(--accent),var(--line));min-height:24px}
+.rel:last-child .line{display:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card.big{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;justify-content:space-between}
+.top h3{font-size:19px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.chip.f{font-family:var(--mono);background:var(--accent-soft);color:var(--accent)}
+.risk{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.risk.low{background:var(--ok-soft);color:var(--ok)}
+.risk.mid{background:var(--warn-soft);color:var(--warn)}
+.risk.high{background:var(--bad-soft);color:var(--bad)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cols>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:600;color:var(--muted)}
+.cols ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.foot{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:12px}
+.foot b{color:var(--fg);font-weight:600}
+@media (max-width:680px){.cols{grid-template-columns:1fr}.rel{grid-template-columns:40px 1fr;gap:12px}.dot{width:38px;height:38px;font-size:17px}.card{padding:16px}}
+
+.reason{background:var(--surface-2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.reason p{font-size:14px}
+.reason .ex{display:block;font-family:var(--mono);font-size:12.5px;line-height:1.5;background:var(--bad-soft);color:var(--bad);padding:8px 10px;border-radius:8px;white-space:normal;overflow-wrap:anywhere}
+
+.work{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px;min-width:0}
+.wrow{display:grid;grid-template-columns:120px 1fr;gap:12px;font-size:14px;min-width:0}
+.wrow p{min-width:0}
+.wrow .repo{font-size:12px;font-weight:600;color:var(--accent);padding-top:2px}
+@media (max-width:560px){.wrow{grid-template-columns:1fr;gap:2px}}
+
+.new{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);vertical-align:1px}
+.legend{font-size:13px;color:var(--muted)}
+
+.check ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:6px}
+.check li{display:flex;gap:8px;align-items:flex-start;font-size:14px;min-width:0}
+.check .box{flex:none;width:16px;height:16px;margin-top:3px;border:1.5px solid var(--line);border-radius:4px;display:grid;place-items:center;font-size:11px;font-weight:700;line-height:1}
+.check li.done .box{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.check li.done{color:var(--muted);text-decoration:line-through}
+.check li.prog .box{border-color:var(--warn);color:var(--warn)}
+.check{display:flex;flex-direction:column;gap:8px;min-width:0}
+@media (max-width:560px){.check ul{grid-template-columns:1fr}}
+.todo-tag{display:inline-block;margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.08em;padding:2px 8px;border-radius:6px;background:var(--warn-soft);color:var(--warn);vertical-align:3px}
+.todo-note{font-size:14px;color:var(--warn);background:var(--warn-soft);border-radius:10px;padding:10px 12px}
+
+.blk{display:flex;flex-direction:column;gap:6px;min-width:0}
+.blk ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.reason .exline{color:var(--bad);font-weight:500}
+.order{font-size:14px;color:var(--muted)}
+.order b{color:var(--fg)}
+
+/* Seguridad */
+.sec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.risk-item{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:12px;padding:14px 16px;min-width:0}
+.risk-item p{font-size:14px;color:var(--muted)}
+.risk-item b{display:block;color:var(--fg);font-weight:600;margin-bottom:2px}
+@media (max-width:680px){.sec-grid{grid-template-columns:1fr}}
+
+/* Bloqueos */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 14px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+th{border-top:0;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:var(--surface-2);font-weight:600}
+td.r{font-family:var(--mono);color:var(--accent);white-space:nowrap}
+
+.decis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.decis>div{background:var(--surface-2);border-radius:12px;padding:14px 16px;font-size:14px;min-width:0}
+.decis b{display:block;margin-bottom:4px}
+@media (max-width:780px){.decis{grid-template-columns:1fr}}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 1. ENCABEZADO: qué se propone, en una frase, y cómo se entrega. -->
+<header>
+  <span class="eyebrow">Plan de producto · {{AREA}}</span>
+  <h1>{{TITULO: el cambio en una frase, p. ej. «Del PIN al código por celular, en 7 entregas»}}</h1>
+  <p class="lead">{{2-3 frases: qué cambia, para quién, y por qué se publica por partes.}}</p>
+</header>
+
+<!-- 2. QUÉ CAMBIA: tabla hoy → después, 4 a 7 filas, sin términos técnicos. -->
+<section class="sec">
+  <h2>Qué cambia</h2>
+  <div class="ba">
+    <div class="hd">Tema</div><div class="hd">Hoy</div><div class="hd"></div><div class="hd">Después</div>
+    <div class="k">{{Tema}}</div><div class="old">{{Cómo es hoy}}</div><div class="arr">→</div><div class="new">{{Cómo queda}}</div>
+    <!-- repetir una fila por tema -->
+  </div>
+</section>
+
+<!-- 3. POR QUÉ ESTE ORDEN: 3 o 4 principios que justifican la secuencia de entregas. -->
+<section class="sec">
+  <h2>Por qué este orden</h2>
+  <div class="why">
+    <div><span class="n">1</span><h3>{{Principio}}</h3><p>{{Una o dos frases.}}</p></div>
+    <!-- repetir 3 o 4 veces -->
+  </div>
+</section>
+
+<!-- 4. LAS ENTREGAS: una tarjeta por release, en orden. Es el centro de la página. -->
+<section class="sec">
+  <h2>Las {{N}} entregas</h2>
+  <p class="legend"><span class="new" style="margin-left:0">New</span> marca lo que no existe hoy. Lo demás mejora algo que ya está. En «Qué vamos a hacer», <span style="color:var(--ok);font-weight:600">✓</span> hecho y <span style="color:var(--warn);font-weight:600">◐</span> en curso.</p>
+  <div class="tl">
+
+    <div class="rel"><div class="rail"><div class="dot">A</div><div class="line"></div></div>
+      <div class="card">
+        <!-- Riesgo: risk low | risk mid | risk high. La entrega más grande lleva class="card big". -->
+        <div class="top"><h3>{{Nombre corto de la entrega}}</h3><div class="chips"><span class="chip f">{{F0}}</span><span class="risk low">Riesgo bajo</span></div></div>
+        <!-- Solo si la entrega queda pendiente sin fecha: añade <span class="todo-tag">TODO</span> al h3 y esta nota. -->
+        <!-- <p class="todo-note">Queda como TODO, sin fecha: se retoma cuando …</p> -->
+        <div class="reason"><span class="lbl">El problema hoy</span><p>{{Una frase con el problema actual.}}</p><p class="exline">Ejemplo: {{un caso real y verificado}}</p><code class="ex">{{opcional: endpoint, log o dato real}}</code></div>
+        <div class="blk"><span class="lbl">Qué cambia para el usuario</span><ul><li>{{Lo que la persona nota al final}} <span class="new">New</span></li></ul></div>
+        <div class="check"><span class="lbl">Qué vamos a hacer</span><ul>
+          <li class="todo"><span class="box"></span>{{Qué se hace y para qué}}</li>
+          <!-- hecho: <li class="done"><span class="box">✓</span>…</li> · en curso: <li class="prog"><span class="box">◐</span>…</li> -->
+        </ul></div>
+        <p class="order"><b>Por qué va aquí:</b> {{una línea}}</p>
+        <div class="foot"><span><b>Depende de:</b> {{nada | A | A y B}}</span><span><b>Bloqueos externos:</b> {{ninguno | quién y qué}}</span></div>
+      </div>
+    </div>
+    <!-- repetir una tarjeta .rel por entrega (B, C, …) -->
+
+  </div>
+</section>
+
+<!-- 5. OPCIONAL: riesgos que se cierran (p. ej. de seguridad), en lenguaje simple. -->
+<section class="sec">
+  <h2>{{Riesgos que cierra la entrega A}}</h2>
+  <div class="sec-grid">
+    <div class="risk-item"><p><b>{{Riesgo}}</b>{{Qué puede pasar hoy, en una frase.}}</p></div>
+  </div>
+</section>
+
+<!-- 6. QUÉ NECESITAMOS DE OTROS EQUIPOS: qué, quién y para qué entrega. -->
+<section class="sec">
+  <h2>Qué necesitamos de otros equipos</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Qué</th><th>Quién</th><th>Para</th></tr></thead>
+    <tbody><tr><td>{{Qué}}</td><td>{{Equipo}}</td><td class="r">{{A}}</td></tr></tbody>
+  </table></div>
+</section>
+
+<!-- 7. DECISIONES TOMADAS: lo que se apartó del diseño o del pedido original. -->
+<section class="sec">
+  <h2>Decisiones tomadas</h2>
+  <div class="decis">
+    <div><b>{{Decisión}}</b>{{Qué se decidió y por qué, en una o dos frases.}}</div>
+  </div>
+</section>
+
+<footer>Fuente: {{diseño, documentos y repositorios analizados, con fecha}}. El detalle técnico está en <code>{{ruta del one-pager o plan}}</code>.</footer>
+
+</div>
+</body>
+</html>
