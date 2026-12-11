@@ -13,13 +13,13 @@ Revisa especificaciones SDD (`feature.yaml`, `change.yaml`, `technical.yaml` y `
 
 | Spec | Valores permitidos (casing exacto) |
 |------|------------------------------------|
-| `task` | `PENDING`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED` |
+| `task` | `PENDING`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED`, `CANCELLED` |
 | `change` | `planned`, `in-progress`, `completed`, `cancelled` |
 | `feature` (opcional) | `planned`, `in-progress`, `completed`, `cancelled` |
 | `technical` | no tiene `status` |
 
 - Se mantienen dos vocabularios: tasks en MAYUSCULAS, feature/change en minuscula con guion. No se unifican ni se mezclan.
-- `DONE`, `TODO`, `PLANNED` en una task, `CANCELLED` en una task, `IN-PROGRESS` en una task, `in_progress` en un change o `Completed` en cualquier spec son errores, no variantes aceptables.
+- `DONE`, `TODO`, `PLANNED` en una task, `CANCELED` o `cancelled` en una task, `IN-PROGRESS` en una task, `in_progress` en un change o `Completed` en cualquier spec son errores, no variantes aceptables.
 - Aplica tambien a `change.dependencies.features[].status` (vocabulario de feature).
 - No corregir un estado "para que pase": la correccion debe reflejar el estado real. Si no esta claro cual es, preguntar a quien pide la revision.
 
