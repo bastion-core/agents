@@ -56,20 +56,20 @@ class SpecTestCase(unittest.TestCase):
 
 
 class TaskStatusTests(SpecTestCase):
-    def test_all_four_task_statuses_are_valid(self):
-        for status in ("PENDING", "IN_PROGRESS", "COMPLETED", "BLOCKED"):
+    def test_all_five_task_statuses_are_valid(self):
+        for status in ("PENDING", "IN_PROGRESS", "COMPLETED", "BLOCKED", "CANCELLED"):
             with self.subTest(status=status):
                 findings = self.run_validator("t/tasks/01-create-x.yaml", self.task(task="create_x", status=status), "task")
                 self.assertEqual(self.errors(findings), [])
 
     def test_invalid_task_statuses_are_rejected(self):
-        for status in ("DONE", "PLANNED", "TODO", "IN-PROGRESS", "CANCELLED", "Completed", "pending", "planned"):
+        for status in ("DONE", "PLANNED", "TODO", "IN-PROGRESS", "CANCELED", "cancelled", "Completed", "pending", "planned"):
             with self.subTest(status=status):
                 findings = self.run_validator("t/tasks/01-create-x.yaml", self.task(task="create_x", status=status), "task")
                 errs = self.errors(findings, "status")
                 self.assertEqual(len(errs), 1)
                 self.assertIn(repr(status), errs[0].message)
-                self.assertIn("PENDING, IN_PROGRESS, COMPLETED, BLOCKED", errs[0].message)
+                self.assertIn("PENDING, IN_PROGRESS, COMPLETED, BLOCKED, CANCELLED", errs[0].message)
 
     def test_missing_status_is_error(self):
         data = self.task(task="create_x")
@@ -132,7 +132,7 @@ class SchemaVocabularyTests(SpecTestCase):
 
     def test_schema_status_values_match_canonical_vocabulary(self):
         expected = {
-            "task": ["PENDING", "IN_PROGRESS", "COMPLETED", "BLOCKED"],
+            "task": ["PENDING", "IN_PROGRESS", "COMPLETED", "BLOCKED", "CANCELLED"],
             "change": ["planned", "in-progress", "completed", "cancelled"],
             "feature": ["planned", "in-progress", "completed", "cancelled"],
         }
@@ -145,7 +145,7 @@ class SchemaVocabularyTests(SpecTestCase):
 
     def test_doc_lists_every_value(self):
         doc = (SCHEMAS_DIR / "status-vocabulary.md").read_text(encoding="utf-8")
-        for value in ("PENDING", "IN_PROGRESS", "COMPLETED", "BLOCKED", "planned", "in-progress", "completed", "cancelled"):
+        for value in ("PENDING", "IN_PROGRESS", "COMPLETED", "BLOCKED", "CANCELLED", "planned", "in-progress", "completed", "cancelled"):
             self.assertIn(f"`{value}`", doc)
 
     def test_level_enum_with_description_format(self):

@@ -28,7 +28,7 @@ no se unifican:
 
 | Spec | Campo | Valores permitidos | Casing | Valor inicial | Obligatorio |
 |------|-------|--------------------|--------|---------------|-------------|
-| `task` (`tasks/NN-*.yaml`) | `status` | `PENDING`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED` | MAYUSCULAS, `_` | `PENDING` | si |
+| `task` (`tasks/NN-*.yaml`) | `status` | `PENDING`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED`, `CANCELLED` | MAYUSCULAS, `_` | `PENDING` | si |
 | `change` (`change.yaml`) | `status` | `planned`, `in-progress`, `completed`, `cancelled` | minuscula, `-` | `planned` | si |
 | `feature` (`feature.yaml`) | `status` | `planned`, `in-progress`, `completed`, `cancelled` | minuscula, `-` | `planned` | no |
 | `technical` (`technical.yaml`) | no tiene `status` | no aplica | no aplica | no aplica | no aplica |
@@ -50,17 +50,26 @@ PENDING ──────► IN_PROGRESS ──────► COMPLETED   (ter
    │  └────────────┘  │
    ▼                  │
 BLOCKED ──────────────┘
+
+PENDING | IN_PROGRESS | BLOCKED ──► CANCELLED   (terminal)
 ```
 
 | Desde | Hacia permitido |
 |-------|-----------------|
-| `PENDING` | `IN_PROGRESS`, `BLOCKED` |
-| `IN_PROGRESS` | `COMPLETED`, `BLOCKED`, `PENDING` |
-| `BLOCKED` | `PENDING`, `IN_PROGRESS` |
+| `PENDING` | `IN_PROGRESS`, `BLOCKED`, `CANCELLED` |
+| `IN_PROGRESS` | `COMPLETED`, `BLOCKED`, `PENDING`, `CANCELLED` |
+| `BLOCKED` | `PENDING`, `IN_PROGRESS`, `CANCELLED` |
 | `COMPLETED` | ninguno (terminal) |
+| `CANCELLED` | ninguno (terminal) |
 
-Una task tiene exactamente 4 estados. No existe `CANCELLED` para tasks: una task que ya no
-aplica se elimina del change o se reemplaza en una nueva version de cambios.
+Una task tiene exactamente 5 estados.
+
+**Semantica de `CANCELLED`:** la task ya no se hara (se descarto o la reemplazo otra task o
+version). Se conserva en el change para que quede la trazabilidad y el motivo se documenta en
+`scope`. Una task `CANCELLED` no cuenta en el avance de la version: ni como completada ni en el
+total. No se usa `BLOCKED` para una task cancelada (`BLOCKED` sigue contando como pendiente).
+Si se cancelan todas las tasks de un change, lo que corresponde es cancelar el change
+(`status: cancelled`).
 
 **Semantica de `BLOCKED`:** la tarea no puede avanzar por una dependencia externa a ella
 (una decision pendiente, un acceso, un servicio de otro equipo, una task de otro change).
@@ -69,8 +78,8 @@ para ello. Que una task dependa de otra del mismo change (`depends_on`) no la ha
 `BLOCKED`: sigue `PENDING` hasta que sus dependencias se completan.
 
 **Quien fija cada estado:** quien genera la spec (agente `architect`) escribe siempre
-`PENDING` en las tasks nuevas. `IN_PROGRESS`, `BLOCKED` y `COMPLETED` solo los fija quien
-ejecuta la tarea, nunca se generan al crear.
+`PENDING` en las tasks nuevas. `IN_PROGRESS`, `BLOCKED`, `COMPLETED` y `CANCELLED` solo los
+fija quien ejecuta o decide la tarea, nunca se generan al crear.
 
 ### Feature y change
 
@@ -93,7 +102,8 @@ Todos estos valores se rechazan (error de validacion, no se interpretan):
 | `PLANNED` | task | es de feature/change, y en minuscula | `PENDING` |
 | `TODO` | task | no existe en el vocabulario | `PENDING` |
 | `IN-PROGRESS` | task | guion medio en un vocabulario de guion bajo | `IN_PROGRESS` |
-| `CANCELLED` | task | las tasks no se cancelan | ninguno (retirar la task) |
+| `CANCELED` | task | ortografia de un solo `L` | `CANCELLED` |
+| `cancelled` | task | minuscula en vocabulario de mayusculas | `CANCELLED` |
 | `Completed` | task, change, feature | casing mixto | `COMPLETED` (task) o `completed` (change/feature) |
 | `in_progress` | change, feature | guion bajo en un vocabulario de guion medio | `in-progress` |
 | `COMPLETED` / `PENDING` | change, feature | mayusculas en vocabulario de minuscula | `completed` / `planned` |

@@ -77,10 +77,10 @@ Los estados son una lista cerrada. Vocabulario, transiciones y ejemplos invalido
 
 | Spec que generas | Campo | Valores permitidos (casing exacto) | Al crear |
 |------------------|-------|------------------------------------|----------|
-| `tasks/*.yaml` | `status` | `PENDING`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED` | **siempre `PENDING`** |
+| `tasks/*.yaml` | `status` | `PENDING`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED`, `CANCELLED` | **siempre `PENDING`** |
 | `technical.yaml` | no tiene `status` | no aplica | no agregar el campo |
 
-- **NUNCA** inventes otros valores ni cambies el casing: `DONE`, `TODO`, `PLANNED`, `CANCELLED`, `IN-PROGRESS`, `Completed` y las minusculas son invalidos en una task. Las tasks no tienen `CANCELLED`.
+- **NUNCA** inventes otros valores ni cambies el casing: `DONE`, `TODO`, `PLANNED`, `CANCELED`, `IN-PROGRESS`, `Completed` y las minusculas son invalidos en una task.
 - `IN_PROGRESS`, `BLOCKED` y `COMPLETED` solo los fija quien ejecuta la tarea; **nunca los generes al crear**, ni para tareas que dependen de otras (eso se expresa con `depends_on`, la task sigue `PENDING`). Un motivo de bloqueo, si alguien lo registra despues, va en `scope`, no en un campo nuevo.
 - Los estados de `feature.yaml` y `change.yaml` (`planned`, `in-progress`, `completed`, `cancelled`, en minuscula con guion) son de otro vocabulario y los gestiona el agente `product`; no los modifiques ni los copies a las tasks.
 - Limite del campo `task`: guia estricta de **47** caracteres; el limite duro de la plataforma es **100** (el validador avisa de 48 a 100 y falla por encima de 100).

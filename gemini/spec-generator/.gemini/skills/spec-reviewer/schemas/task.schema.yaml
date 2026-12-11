@@ -56,19 +56,23 @@ schema:
       - IN_PROGRESS
       - COMPLETED
       - BLOCKED
+      - CANCELLED
     reglas:
-      - Lista cerrada de exactamente 4 valores. Cualquier otro valor (DONE, TODO, PLANNED, CANCELLED,
+      - Lista cerrada de exactamente 5 valores. Cualquier otro valor (DONE, TODO, PLANNED, CANCELED,
         IN-PROGRESS, Completed, minusculas) es invalido; no inventes estados ni cambies el casing
       - Las tasks usan MAYUSCULAS; feature.yaml y change.yaml usan minuscula con guion (planned,
         in-progress). Comparten el concepto de ciclo de vida, no los valores
-      - Al crear una task, siempre iniciar en PENDING. IN_PROGRESS, BLOCKED y COMPLETED solo los fija
-        quien ejecuta la tarea, nunca el agente que la genera
-      - "Transiciones validas: PENDING -> IN_PROGRESS | BLOCKED; IN_PROGRESS -> COMPLETED | BLOCKED |
-        PENDING; BLOCKED -> PENDING | IN_PROGRESS; COMPLETED es terminal"
+      - Al crear una task, siempre iniciar en PENDING. IN_PROGRESS, BLOCKED, COMPLETED y CANCELLED solo
+        los fija quien ejecuta o decide la tarea, nunca el agente que la genera
+      - "Transiciones validas: PENDING -> IN_PROGRESS | BLOCKED | CANCELLED; IN_PROGRESS -> COMPLETED |
+        BLOCKED | PENDING | CANCELLED; BLOCKED -> PENDING | IN_PROGRESS | CANCELLED; COMPLETED y
+        CANCELLED son terminales"
       - BLOCKED significa que la tarea no puede avanzar por una dependencia externa a ella. El motivo se
         documenta en `scope` o en las notas de la task; no existe un campo adicional para ello
       - Una task depende de otras del mismo change con `depends_on`; eso no la hace BLOCKED
-      - No existe CANCELLED para tasks
+      - CANCELLED significa que la task ya no se hara (se descarto o la reemplazo otra). Se conserva en
+        el change para trazabilidad, el motivo va en `scope` y no cuenta en el avance de la version (ni
+        como completada ni en el total). No usar BLOCKED para una task cancelada
       - Vocabulario completo, transiciones y ejemplos invalidos en context/sdd-specs/status-vocabulary.md
     ejemplo: PENDING
 
