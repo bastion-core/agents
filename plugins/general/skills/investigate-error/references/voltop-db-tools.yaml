@@ -1,0 +1,38 @@
+# Archivo de herramientas de MCP Toolbox for Databases (genai-toolbox) para el MCP `voltop-db-lookup`.
+# Spec: observability v9, K9, K10 y db_lookup. Formato de genai-toolbox v1.20.0 (documentos con kind/type).
+#
+# - UNA sola herramienta: voltop_user_ids_by_email. Ninguna herramienta de SQL libre
+#   (nunca postgres-execute-sql ni equivalentes). No agregar otras herramientas aquí.
+# - Solo nombres de variables de entorno; los valores los carga `doppler run` desde
+#   Doppler (ver references/setup.md). Nunca escribir un valor en este archivo.
+# - El rol de solo lectura de la tarea 06 solo puede leer id, email y external_id de users,
+#   sin escritura, con default_transaction_read_only = on y statement_timeout = 5s.
+# - La ruta de red a la BD de prd (host directo o conector de Cloud SQL) la anota la tarea 06;
+#   si es Cloud SQL sin ruta directa, la fuente cambia a `type: cloud-sql-postgres` con el mismo
+#   usuario y clave (ver references/setup.md).
+
+kind: source
+name: voltop-users-readonly
+type: postgres
+host: ${VOLTOP_DB_RO_HOST}
+port: ${VOLTOP_DB_RO_PORT}
+database: ${VOLTOP_DB_RO_NAME}
+user: ${VOLTOP_DB_RO_USER}
+password: ${VOLTOP_DB_RO_PASSWORD}
+---
+kind: tool
+name: voltop_user_ids_by_email
+type: postgres-sql
+source: voltop-users-readonly
+description: |
+  Devuelve el user_id interno de Voltop y el ampeco_user_id del conductor con ese correo
+  (0, 1 o 2 filas). Solo para resolver el correo a ids; nunca devuelve el correo ni otra columna.
+parameters:
+  - name: email
+    type: string
+    description: Correo del conductor, tal como lo dio quien pregunta.
+statement: |
+  SELECT id AS user_id, external_id AS ampeco_user_id
+  FROM users
+  WHERE lower(email) = lower($1)
+  LIMIT 2
