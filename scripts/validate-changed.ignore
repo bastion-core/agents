@@ -1,0 +1,11 @@
+# Conventions the spec registries follow on purpose, tolerated ONLY in NEW spec
+# files by scripts/validate_changed.py. Modified files are compared against
+# their previous version instead. One regular expression per line, matched
+# against "<field>: <message>". Remove a line once the agents schemas accept
+# the convention, or once the registries are migrated.
+
+# Task files with a 3-digit counter (001-create-x.yaml). The schema asks for 2.
+^nombre de archivo: '\d{3}-[a-z0-9-]+' no cumple
+
+# files_to_modify written as a list of paths. The schema asks for {path, change}.
+^files_to_modify\[N\]: se esperaba un objeto y se encontro un string

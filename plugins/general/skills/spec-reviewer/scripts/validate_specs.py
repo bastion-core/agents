@@ -11,7 +11,15 @@ Los estados (`status`) son una lista cerrada por tipo; ver
 context/sdd-specs/status-vocabulary.md. Solo depende de PyYAML.
 
 Uso:
-    python3 validate_specs.py [--schemas DIR] RUTA [RUTA ...]
+    python3 validate_specs.py [--schemas DIR] [--profile full|core] RUTA [RUTA ...]
+
+Perfiles (--profile):
+    full  (por defecto) todas las reglas
+    core  el minimo que un registro de specs exige a TODO su historico de feature, change y
+          task (no technical): YAML legible y, en los campos de primer nivel, presencia de los
+          obligatorios, tipo, campos no declarados y los valores de `type` y `status`. El resto
+          de los errores se informa como AVISO "(no bloquea)". Para las specs nuevas ver
+          validate_changed.py.
 
 Resolucion de schemas (el primero que exista; funciona desde cualquier cwd):
     1. --schemas DIR (alias: --schemas-dir)
@@ -33,7 +41,7 @@ import datetime
 import os
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +64,12 @@ DETECTED_NAMES = {
     "change.yaml": "change",
     "technical.yaml": "technical",
 }
+PROFILES = ("full", "core")
+CORE_SPEC_TYPES = ("feature", "change", "task")
+CORE_ENUM_FIELDS = ("type", "status")
+# Campos de seguimiento propios de los registros, que el schema no declara.
+CORE_TOLERATED_FIELDS = ("order", "metadata")
+
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
 
 TASK_SOFT_LIMIT = 47  # guia estricta del repo
@@ -113,6 +127,8 @@ class Finding:
     # legados bajo docs/features se degrada a AVISO. Los enums y los limites de `task`
     # nunca se degradan.
     structural: bool = False
+    # Regla que lo genera, para los perfiles: file, required, type, undeclared, enum u "other".
+    rule: str = "other"
 
     def render(self) -> str:
         campo = f" [{self.field}]" if self.field else ""
@@ -211,13 +227,13 @@ def check_field(
 
     if kind == "list":
         if not isinstance(value, list):
-            out.append(Finding(ERROR, file, path, f"se esperaba una lista y se encontro {_tname(value)}", structural=True))
+            out.append(Finding(ERROR, file, path, f"se esperaba una lista y se encontro {_tname(value)}", structural=True, rule="type"))
             return
         sub = item_schema(schema)
         if sub:
             for i, item in enumerate(value):
                 if not isinstance(item, dict):
-                    out.append(Finding(ERROR, file, f"{path}[{i}]", f"se esperaba un objeto y se encontro {_tname(item)}", structural=True))
+                    out.append(Finding(ERROR, file, f"{path}[{i}]", f"se esperaba un objeto y se encontro {_tname(item)}", structural=True, rule="type"))
                     continue
                 check_mapping(item, sub, file, f"{path}[{i}]", out)
             return
@@ -229,7 +245,7 @@ def check_field(
 
     if kind == "dict":
         if not isinstance(value, dict):
-            out.append(Finding(ERROR, file, path, f"se esperaba un objeto y se encontro {_tname(value)}", structural=True))
+            out.append(Finding(ERROR, file, path, f"se esperaba un objeto y se encontro {_tname(value)}", structural=True, rule="type"))
             return
         if isinstance(schema.get("campos"), dict):
             check_mapping(value, schema["campos"], file, path, out)
@@ -237,7 +253,7 @@ def check_field(
 
     # string / enum: escalares
     if isinstance(value, (dict, list)):
-        out.append(Finding(ERROR, file, path, f"se esperaba un string y se encontro {_tname(value)}", structural=True))
+        out.append(Finding(ERROR, file, path, f"se esperaba un string y se encontro {_tname(value)}", structural=True, rule="type"))
         return
 
     if allowed is not None:
@@ -253,6 +269,7 @@ def check_field(
                     file,
                     path,
                     f"valor {value!r} no permitido. Valores permitidos: {', '.join(allowed)}.{hint}{doc}",
+                    rule="enum",
                 )
             )
         return
@@ -260,7 +277,7 @@ def check_field(
     if not isinstance(value, str):
         if isinstance(value, (datetime.date, datetime.datetime)) and "fecha" in str(schema.get("tipo", "")):
             return
-        out.append(Finding(AVISO, file, path, f"se esperaba un string y se encontro {_tname(value)} ({value!r}); entrecomillarlo"))
+        out.append(Finding(AVISO, file, path, f"se esperaba un string y se encontro {_tname(value)} ({value!r}); entrecomillarlo", rule="type"))
         return
 
     max_length = schema.get("max_length")
@@ -296,7 +313,7 @@ def check_mapping(
         path = f"{prefix}.{name}" if prefix else name
         if name not in data or data[name] is None:
             if is_required(field_schema):
-                out.append(Finding(ERROR, file, path, "campo obligatorio ausente o vacio", structural=True))
+                out.append(Finding(ERROR, file, path, "campo obligatorio ausente o vacio", structural=True, rule="required"))
             continue
         check_field(data[name], field_schema, file, path, out)
 
@@ -429,19 +446,19 @@ def validate_file(
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as exc:
         return _legacy_adjust(
-            [Finding(ERROR, file, "", f"YAML invalido: {str(exc).splitlines()[0] if str(exc) else exc}", structural=True)], path
+            [Finding(ERROR, file, "", f"YAML invalido: {str(exc).splitlines()[0] if str(exc) else exc}", structural=True, rule="file")], path
         )
     except OSError as exc:
-        return [Finding(ERROR, file, "", f"no se pudo leer: {exc}")]
+        return [Finding(ERROR, file, "", f"no se pudo leer: {exc}", rule="file")]
     if not isinstance(data, dict):
-        return _legacy_adjust([Finding(ERROR, file, "", "el documento debe ser un mapa YAML en la raiz", structural=True)], path)
+        return _legacy_adjust([Finding(ERROR, file, "", "el documento debe ser un mapa YAML en la raiz", structural=True, rule="file")], path)
 
     schema = schemas[spec_type]
     check_mapping(data, schema, file, "", out)
 
     for key in data:
         if key not in schema:
-            out.append(Finding(AVISO, file, str(key), "campo no declarado en el schema; la plataforma puede rechazarlo"))
+            out.append(Finding(AVISO, file, str(key), "campo no declarado en el schema; la plataforma puede rechazarlo", rule="undeclared"))
 
     if spec_type == "technical" and "status" in data:
         out.append(
@@ -462,9 +479,40 @@ def _legacy_adjust(findings: list[Finding], path: Path) -> list[Finding]:
     if not is_legacy(path):
         return findings
     return [
-        Finding(AVISO, f.file, f.field, f"(legado) {f.message}", f.structural) if f.level == ERROR and f.structural else f
+        replace(f, level=AVISO, message=f"(legado) {f.message}") if f.level == ERROR and f.structural else f
         for f in findings
     ]
+
+
+def is_core(finding: Finding, spec_type: str) -> bool:
+    """Indica si el perfil `core` exige la regla que genero el hallazgo."""
+    if spec_type not in CORE_SPEC_TYPES:
+        return False
+    if finding.rule == "file":
+        return True
+    if "." in finding.field or "[" in finding.field:
+        return False
+    if finding.rule == "enum":
+        return finding.field in CORE_ENUM_FIELDS
+    if finding.rule == "undeclared":
+        return finding.field not in CORE_TOLERATED_FIELDS
+    return finding.rule in ("required", "type")
+
+
+def apply_profile(findings: list[Finding], spec_type: str, path: Path, profile: str) -> list[Finding]:
+    """En `core`, sus reglas son ERROR y las demas AVISO. En `full` no cambia nada."""
+    if profile == "full":
+        return findings
+    out: list[Finding] = []
+    for f in findings:
+        if is_core(f, spec_type):
+            # Los documentos legados conservan la degradacion de _legacy_adjust.
+            out.append(f if is_legacy(path) else replace(f, level=ERROR))
+        elif f.level == ERROR:
+            out.append(replace(f, level=AVISO, message=f"(no bloquea) {f.message}"))
+        else:
+            out.append(f)
+    return out
 
 
 def collect_targets(paths: list[str]) -> list[Path]:
@@ -494,14 +542,16 @@ def _task_names(directory: Path) -> set[str]:
     return names
 
 
-def validate_paths(paths: list[str], schemas_dir: Path | None = None) -> tuple[list[Finding], int]:
+def validate_paths(
+    paths: list[str], schemas_dir: Path | None = None, profile: str = "full"
+) -> tuple[list[Finding], int]:
     schemas = load_schemas(resolve_schemas_dir(schemas_dir))
     findings: list[Finding] = []
     validated = 0
     sibling_cache: dict[Path, set[str]] = {}
     for path in collect_targets(paths):
         if not path.exists():
-            findings.append(Finding(ERROR, str(path), "", "la ruta no existe"))
+            findings.append(Finding(ERROR, str(path), "", "la ruta no existe", rule="file"))
             continue
         spec_type = detect_type(path)
         if spec_type is None:
@@ -509,7 +559,8 @@ def validate_paths(paths: list[str], schemas_dir: Path | None = None) -> tuple[l
         siblings = None
         if spec_type == "task" and path.parent.name == "tasks":
             siblings = sibling_cache.setdefault(path.parent, _task_names(path.parent))
-        findings.extend(validate_file(path, spec_type, schemas, sibling_tasks=siblings))
+        found = validate_file(path, spec_type, schemas, sibling_tasks=siblings)
+        findings.extend(apply_profile(found, spec_type, path, profile))
         validated += 1
     return findings, validated
 
@@ -524,11 +575,15 @@ def main(argv: list[str] | None = None) -> int:
         "--schemas", "--schemas-dir", dest="schemas", type=Path, default=None,
         help=f"directorio con los *.schema.yaml (por defecto: ${SCHEMAS_ENV}, schemas/ empaquetado o context/sdd-specs/)",
     )
+    parser.add_argument(
+        "--profile", choices=PROFILES, default="full",
+        help="reglas que fallan: full (todas, por defecto) o core (minimo para todo un registro)",
+    )
     parser.add_argument("--quiet", action="store_true", help="no imprimir los avisos")
     args = parser.parse_args(argv)
 
     try:
-        findings, validated = validate_paths(args.paths, args.schemas)
+        findings, validated = validate_paths(args.paths, args.schemas, args.profile)
     except (FileNotFoundError, KeyError) as exc:
         sys.stderr.write(f"No se pudieron cargar los schemas: {exc}\n")
         return 2
