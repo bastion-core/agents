@@ -337,5 +337,76 @@ class CliTests(SpecTestCase):
         self.assertEqual(vs.main(["--quiet", str(SCHEMAS_DIR)]), 0)
 
 
+class CoreProfileTests(SpecTestCase):
+    """`core` es lo que un registro exige a todo su historico."""
+
+    def run_core(self, rel, data):
+        path = self.write(rel, data)
+        findings, validated = vs.validate_paths([str(path)], SCHEMAS_DIR, "core")
+        self.assertEqual(validated, 1)
+        return findings
+
+    def change(self, **overrides):
+        data = load_example("change")
+        data.update(overrides)
+        return data
+
+    def test_examples_pass(self):
+        for name, rel in (
+            ("feature", "f/feature.yaml"),
+            ("change", "f/changes/v1/change.yaml"),
+            ("technical", "f/changes/v1/technical.yaml"),
+            ("task", "f/changes/v1/tasks/01-create-thing.yaml"),
+        ):
+            with self.subTest(spec=name):
+                self.assertEqual(self.errors(self.run_core(rel, load_example(name))), [])
+
+    def test_invalid_change_type_and_status_fail(self):
+        data = self.change(type="refactor", status="in_progress")
+        errors = self.errors(self.run_core("f/changes/v1/change.yaml", data))
+        self.assertEqual(sorted(f.field for f in errors), ["status", "type"])
+
+    def test_invalid_feature_and_task_status_fail(self):
+        feature = load_example("feature")
+        feature["status"] = "in_progress"
+        self.assertEqual(len(self.errors(self.run_core("f/feature.yaml", feature), "status")), 1)
+        task = self.task(status="DONE")
+        self.assertEqual(len(self.errors(self.run_core("f/tasks/01-a.yaml", task), "status")), 1)
+
+    def test_missing_wrong_type_and_undeclared_top_level_fields_fail(self):
+        data = self.change(acceptance_criteria="texto", open_items=["x"])
+        del data["affected_repos"]
+        errors = self.errors(self.run_core("f/changes/v1/change.yaml", data))
+        self.assertEqual(sorted(f.field for f in errors), ["acceptance_criteria", "affected_repos", "open_items"])
+
+    def test_tracking_fields_are_tolerated(self):
+        task = self.task(order=1, metadata={"a": 1})
+        self.assertEqual(self.errors(self.run_core("f/tasks/01-a.yaml", task)), [])
+
+    def test_other_errors_are_reported_without_blocking(self):
+        data = self.change(title="x" * 300)
+        del data["metadata"]["created_at"]
+        rel = "f/changes/v1/change.yaml"
+        findings = self.run_core(rel, data)
+        self.assertEqual(self.errors(findings), [])
+        notes = [f.field for f in findings if f.message.startswith("(no bloquea)")]
+        self.assertEqual(sorted(notes), ["metadata.created_at", "title"])
+        full, _ = vs.validate_paths([str(self.tmp / rel)], SCHEMAS_DIR)
+        self.assertEqual(sorted(f.field for f in self.errors(full)), ["metadata.created_at", "title"])
+
+    def test_unreadable_yaml_fails_except_in_technical(self):
+        for rel, expected in (("f/changes/v1/change.yaml", 1), ("f/changes/v1/technical.yaml", 0)):
+            with self.subTest(spec=rel):
+                path = self.write(rel, {})
+                path.write_text("a: [1\n", encoding="utf-8")
+                findings, _ = vs.validate_paths([str(path)], SCHEMAS_DIR, "core")
+                self.assertEqual(len(self.errors(findings)), expected)
+                self.assertEqual(len(findings), 1)
+
+    def test_a_missing_path_fails(self):
+        findings, _ = vs.validate_paths([str(self.tmp / "nope")], SCHEMAS_DIR, "core")
+        self.assertEqual(len(self.errors(findings)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

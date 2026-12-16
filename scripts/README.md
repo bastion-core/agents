@@ -50,6 +50,10 @@ python3 -m unittest discover -s scripts/tests -v   # validator tests
 - Task file name pattern `NN-action-component.yaml` (2-digit NN, at most 50 characters without extension)
 - Task `task` length: OK up to 47, warning from 48 to 100, error above 100
 
+**Profiles** (`--profile`):
+- `full` (default): every rule fails.
+- `core`: the minimum a spec registry requires from its whole history. It covers `feature.yaml`, `change.yaml` and tasks: readable YAML and, for top-level fields, required fields, types, undeclared fields (`order` and `metadata` are tolerated) and the allowed values of `type` and `status`. Every other error, and everything in `technical.yaml`, is reported as `AVISO` with the prefix `(no bloquea)`.
+
 **Output and exit code**: every finding shows the file, field, value and allowed values, as `ERROR` or `AVISO`. Exit codes: `0` ok (warnings do not fail), `1` invalid specs (any `ERROR`), `2` environment or usage error (missing PyYAML with install instructions, schemas not found, bad arguments). Legacy docs under `docs/features` (free `phase`, `NN_snake_case.yaml` names, older structure) only produce warnings, but enum violations and task limits remain errors.
 
 **Used in CI/CD**: the `validate-specs` job in `.github/workflows/validate-agents.yml` runs the tests, `sync-spec-validator.sh --check` and the validator over `context/sdd-specs` and `docs/features`.
@@ -62,6 +66,20 @@ python3 -m pip install --user pyyaml
 python3 ~/.claude/plugins/cache/seven-samurai-agents/general/<version>/skills/spec-reviewer/scripts/validate_specs.py features/
 ```
 A CI example that pins the version is in `plugins/general/README.md`.
+
+---
+
+### validate_changed.py
+
+Ratchet for spec registries whose historical specs do not pass the `full` profile. It validates only the `features/**/*.yaml` files that a branch adds or modifies and fails only on new errors: a modified file is compared with its version at the merge base, and a new file must pass except for the conventions in `validate-changed.ignore`.
+
+Run it from the root of the registry, with this repository checked out next to it or inside it:
+```bash
+python3 agents/scripts/validate_specs.py --profile core --quiet features/   # whole registry
+python3 agents/scripts/validate_changed.py --base origin/main               # only what changed
+```
+
+Options: `--repo DIR` (registry root, default: current directory), `--ignore-file FILE`, `--validator FILE` and `--schemas DIR`. Exit codes: `0` no new errors, `1` new errors, `2` environment or usage error, including a validator that crashes.
 
 ---
 

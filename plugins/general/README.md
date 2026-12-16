@@ -46,6 +46,8 @@ Where `<skill-dir>` is:
 
 Schemas are resolved in this order: `--schemas DIR`, `SDD_SCHEMAS_DIR`, the bundled `schemas/`, then `context/sdd-specs/` (repo mode).
 
+By default every rule fails (`--profile full`). For a registry with historical specs that do not pass, `--profile core` fails only on the basic structure of `feature.yaml`, `change.yaml` and tasks and on invalid `type` and `status` values, and reports the rest as warnings.
+
 Exit codes: `0` valid (warnings do not fail), `1` invalid specs, `2` environment or usage error (missing PyYAML, schemas not found, bad arguments). Missing PyYAML prints the install command.
 
 ### CI example for a registry repo
