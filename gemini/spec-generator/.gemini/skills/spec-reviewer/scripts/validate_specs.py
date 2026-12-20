@@ -5,7 +5,8 @@ Carga el schema de cada tipo (ver "Resolucion de schemas") y valida las specs
 contra el: campos obligatorios, tipos, max_length, enums (valores_permitidos) y la clave
 `patron` (regex que un string, o cada item de una lista via `items`, debe cumplir; `formato`
 es el nombre legible del formato esperado), ademas de las reglas propias de las tasks (nombre
-de archivo y longitud del campo `task`).
+de archivo y longitud del campo `task`) y el bloque condicional `blocked_by` (obligatorio si y
+solo si el change esta `blocked` o la task `BLOCKED`).
 
 Los estados (`status`) son una lista cerrada por tipo; ver
 context/sdd-specs/status-vocabulary.md. Solo depende de PyYAML.
@@ -80,6 +81,8 @@ LEGACY_TASK_FILE_RE = re.compile(r"^\d{2}_[a-z0-9]+(?:_[a-z0-9]+)*$")
 SNAKE_RE = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
 
 VOCAB_DOC = "context/sdd-specs/status-vocabulary.md"
+# Estado que exige el bloque `blocked_by` (y fuera del cual esta prohibido), por tipo de spec.
+BLOCKED_STATUS = {"change": "blocked", "task": "BLOCKED"}
 SCHEMAS_ENV = "SDD_SCHEMAS_DIR"
 REPO_SCHEMAS_REL = Path("context") / "sdd-specs"
 
@@ -127,7 +130,8 @@ class Finding:
     # legados bajo docs/features se degrada a AVISO. Los enums y los limites de `task`
     # nunca se degradan.
     structural: bool = False
-    # Regla que lo genera, para los perfiles: file, required, type, undeclared, enum u "other".
+    # Regla que lo genera, para los perfiles: file, required, type, undeclared, enum, conditional
+    # (blocked_by segun status) u "other".
     rule: str = "other"
 
     def render(self) -> str:
@@ -416,6 +420,52 @@ def check_depends_on(data: dict[str, Any], siblings: set[str], file: str, out: l
             out.append(Finding(AVISO, file, "depends_on", f"{dep!r} no es el campo `task` de ninguna task hermana de este directorio"))
 
 
+def check_blocked_by(data: dict[str, Any], spec_type: str, file: str, out: list[Finding]) -> None:
+    """`blocked_by` es obligatorio con el estado bloqueado del tipo y prohibido con cualquier otro.
+
+    El schema valida la forma del bloque (campos obligatorios, `type` de cada dependencia, formato
+    de `since`); aqui se comprueba la condicion sobre `status` y lo que el schema no expresa:
+    `reason` no vacio, `depends_on` con al menos un item y `since` como fecha real.
+    """
+    blocked = BLOCKED_STATUS.get(spec_type)
+    if blocked is None:
+        return
+    status = data.get("status")
+    block = data.get("blocked_by")
+    if status == blocked and block is None:
+        out.append(
+            Finding(
+                ERROR, file, "blocked_by",
+                f"obligatorio cuando status es {blocked}: indicar reason, since y depends_on. Ver {VOCAB_DOC}",
+                structural=True, rule="conditional",
+            )
+        )
+        return
+    if status != blocked and block is not None:
+        out.append(
+            Finding(
+                ERROR, file, "blocked_by",
+                f"solo se permite con status {blocked} (status actual {status!r}); al desbloquear se elimina el bloque",
+                structural=True, rule="conditional",
+            )
+        )
+        return
+    if not isinstance(block, dict):
+        return
+    reason = block.get("reason")
+    if isinstance(reason, str) and not reason.strip():
+        out.append(Finding(ERROR, file, "blocked_by.reason", "no puede estar vacio: indicar que falta para continuar", structural=True))
+    deps = block.get("depends_on")
+    if isinstance(deps, list) and not deps:
+        out.append(Finding(ERROR, file, "blocked_by.depends_on", "debe tener al menos una dependencia", structural=True))
+    since = block.get("since")
+    if isinstance(since, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", since):
+        try:
+            datetime.date.fromisoformat(since)
+        except ValueError:
+            out.append(Finding(ERROR, file, "blocked_by.since", f"{since!r} no es una fecha valida (YYYY-MM-DD)"))
+
+
 # --------------------------------------------------------------------------- archivos
 
 
@@ -464,6 +514,8 @@ def validate_file(
         out.append(
             Finding(AVISO, file, "status", f"technical.yaml no tiene estado; eliminar el campo. Ver {VOCAB_DOC}")
         )
+
+    check_blocked_by(data, spec_type, file, out)
 
     if spec_type == "task":
         check_task_length(data.get("task"), file, out)

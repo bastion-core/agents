@@ -81,8 +81,8 @@ Los estados son una lista cerrada. Vocabulario, transiciones y ejemplos invalido
 | `technical.yaml` | no tiene `status` | no aplica | no agregar el campo |
 
 - **NUNCA** inventes otros valores ni cambies el casing: `DONE`, `TODO`, `PLANNED`, `CANCELED`, `IN-PROGRESS`, `Completed` y las minusculas son invalidos en una task.
-- `IN_PROGRESS`, `BLOCKED` y `COMPLETED` solo los fija quien ejecuta la tarea; **nunca los generes al crear**, ni para tareas que dependen de otras (eso se expresa con `depends_on`, la task sigue `PENDING`). Un motivo de bloqueo, si alguien lo registra despues, va en `scope`, no en un campo nuevo.
-- Los estados de `feature.yaml` y `change.yaml` (`planned`, `in-progress`, `completed`, `cancelled`, en minuscula con guion) son de otro vocabulario y los gestiona el agente `product`; no los modifiques ni los copies a las tasks.
+- `IN_PROGRESS`, `BLOCKED`, `COMPLETED` y `CANCELLED` solo los fija quien ejecuta o decide la tarea; **nunca los generes al crear**, ni para tareas que dependen de otras (eso se expresa con `depends_on`, la task sigue `PENDING`). Una task `BLOCKED` lleva el bloque `blocked_by` (`reason`, `since`, `depends_on`), obligatorio en ese estado y prohibido en los demas; no lo generes al crear.
+- Los estados de `feature.yaml` y `change.yaml` (en minuscula con guion; el change suma `blocked` y `validation`) son de otro vocabulario: el agente `product` crea el change en `planned` y el resto lo fija quien implementa; no los modifiques ni los copies a las tasks.
 - Limite del campo `task`: guia estricta de **47** caracteres; el limite duro de la plataforma es **100** (el validador avisa de 48 a 100 y falla por encima de 100).
 - Antes de entregar, valida las tasks generadas con la skill `spec-reviewer` (ejecuta su validador empaquetado, `.gemini/skills/spec-reviewer/scripts/validate_specs.py`, sobre `<directorio-de-tasks>`; si el entorno no permite ejecutar comandos, aplica a mano su vocabulario y avisalo) y corrige cualquier ERROR.
 

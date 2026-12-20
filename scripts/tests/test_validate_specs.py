@@ -19,6 +19,12 @@ import validate_specs as vs  # noqa: E402
 
 SCHEMAS_DIR = REPO / "context" / "sdd-specs"
 
+BLOCKED_BY = {
+    "reason": "Falta el acceso de lectura al DWH de produccion",
+    "since": "2026-12-20",
+    "depends_on": [{"type": "external", "ref": "Acceso al DWH de produccion"}],
+}
+
 
 def load_example(name):
     return yaml.safe_load((SCHEMAS_DIR / f"{name}.example.yaml").read_text(encoding="utf-8"))
@@ -59,11 +65,12 @@ class TaskStatusTests(SpecTestCase):
     def test_all_five_task_statuses_are_valid(self):
         for status in ("PENDING", "IN_PROGRESS", "COMPLETED", "BLOCKED", "CANCELLED"):
             with self.subTest(status=status):
-                findings = self.run_validator("t/tasks/01-create-x.yaml", self.task(task="create_x", status=status), "task")
+                extra = {"blocked_by": BLOCKED_BY} if status == "BLOCKED" else {}
+                findings = self.run_validator("t/tasks/01-create-x.yaml", self.task(task="create_x", status=status, **extra), "task")
                 self.assertEqual(self.errors(findings), [])
 
     def test_invalid_task_statuses_are_rejected(self):
-        for status in ("DONE", "PLANNED", "TODO", "IN-PROGRESS", "CANCELED", "cancelled", "Completed", "pending", "planned"):
+        for status in ("DONE", "PLANNED", "TODO", "IN-PROGRESS", "CANCELED", "cancelled", "Completed", "pending", "planned", "VALIDATION", "blocked"):
             with self.subTest(status=status):
                 findings = self.run_validator("t/tasks/01-create-x.yaml", self.task(task="create_x", status=status), "task")
                 errs = self.errors(findings, "status")
@@ -80,14 +87,16 @@ class TaskStatusTests(SpecTestCase):
 
 class ChangeAndFeatureStatusTests(SpecTestCase):
     def test_change_lowercase_statuses_valid(self):
-        for status in ("planned", "in-progress", "completed", "cancelled"):
+        for status in ("planned", "in-progress", "blocked", "validation", "completed", "cancelled"):
             with self.subTest(status=status):
                 data = load_example("change")
                 data["status"] = status
+                if status == "blocked":
+                    data["blocked_by"] = BLOCKED_BY
                 self.assertEqual(self.errors(self.run_validator("c/change.yaml", data, "change")), [])
 
     def test_change_uppercase_status_invalid(self):
-        for status in ("PLANNED", "COMPLETED", "in_progress", "Completed", "BLOCKED", "DONE"):
+        for status in ("PLANNED", "COMPLETED", "in_progress", "Completed", "BLOCKED", "DONE", "VALIDATION", "in-validation", "validating"):
             with self.subTest(status=status):
                 data = load_example("change")
                 data["status"] = status
@@ -104,6 +113,13 @@ class ChangeAndFeatureStatusTests(SpecTestCase):
         self.assertEqual(self.errors(self.run_validator("f/feature.yaml", data, "feature")), [])
         data["status"] = "PLANNED"
         self.assertEqual(len(self.errors(self.run_validator("f/feature.yaml", data, "feature"), "status")), 1)
+
+    def test_feature_has_no_blocked_or_validation(self):
+        for status in ("blocked", "validation"):
+            with self.subTest(status=status):
+                data = load_example("feature")
+                data["status"] = status
+                self.assertEqual(len(self.errors(self.run_validator("f/feature.yaml", data, "feature"), "status")), 1)
 
     def test_feature_without_status_is_valid(self):
         data = load_example("feature")
@@ -133,7 +149,7 @@ class SchemaVocabularyTests(SpecTestCase):
     def test_schema_status_values_match_canonical_vocabulary(self):
         expected = {
             "task": ["PENDING", "IN_PROGRESS", "COMPLETED", "BLOCKED", "CANCELLED"],
-            "change": ["planned", "in-progress", "completed", "cancelled"],
+            "change": ["planned", "in-progress", "blocked", "validation", "completed", "cancelled"],
             "feature": ["planned", "in-progress", "completed", "cancelled"],
         }
         for spec_type, values in expected.items():
@@ -145,13 +161,127 @@ class SchemaVocabularyTests(SpecTestCase):
 
     def test_doc_lists_every_value(self):
         doc = (SCHEMAS_DIR / "status-vocabulary.md").read_text(encoding="utf-8")
-        for value in ("PENDING", "IN_PROGRESS", "COMPLETED", "BLOCKED", "CANCELLED", "planned", "in-progress", "completed", "cancelled"):
+        for value in (
+            "PENDING", "IN_PROGRESS", "COMPLETED", "BLOCKED", "CANCELLED",
+            "planned", "in-progress", "blocked", "validation", "completed", "cancelled", "blocked_by",
+        ):
             self.assertIn(f"`{value}`", doc)
+
+    def test_blocked_by_dependency_types_match_in_both_schemas(self):
+        for spec_type in ("change", "task"):
+            with self.subTest(spec_type=spec_type):
+                block = self.schemas[spec_type]["blocked_by"]
+                item = block["campos"]["depends_on"]["campos_por_item"]
+                self.assertEqual(vs.allowed_values(item["type"]), ["change", "feature", "task", "external"])
+                self.assertFalse(vs.is_required(block))
 
     def test_level_enum_with_description_format(self):
         self.assertEqual(vs.allowed_values(self.schemas["task"]["level"]), ["L1", "L2", "L3", "L4", "L5"])
         findings = self.run_validator("t/tasks/01-create-x.yaml", self.task(task="create_x", level="L9"), "task")
         self.assertEqual(len(self.errors(findings, "level")), 1)
+
+
+class BlockedByTests(SpecTestCase):
+    """`blocked_by`: obligatorio con blocked/BLOCKED y prohibido con cualquier otro estado."""
+
+    def change(self, status, **overrides):
+        data = load_example("change")
+        data["status"] = status
+        data.update(overrides)
+        return self.run_validator("c/change.yaml", data, "change")
+
+    def blocked_task(self, **overrides):
+        data = self.task(task="create_x", status="BLOCKED")
+        data.update(overrides)
+        return self.run_validator("t/tasks/01-create-x.yaml", data, "task")
+
+    def test_blocked_change_with_blocked_by_passes(self):
+        self.assertEqual(self.errors(self.change("blocked", blocked_by=BLOCKED_BY)), [])
+
+    def test_blocked_change_without_blocked_by_fails(self):
+        errs = self.errors(self.change("blocked"))
+        self.assertEqual([e.field for e in errs], ["blocked_by"])
+        self.assertIn("obligatorio cuando status es blocked", errs[0].message)
+
+    def test_blocked_by_on_non_blocked_change_fails(self):
+        for status in ("planned", "in-progress", "validation", "completed", "cancelled"):
+            with self.subTest(status=status):
+                errs = self.errors(self.change(status, blocked_by=BLOCKED_BY))
+                self.assertEqual([e.field for e in errs], ["blocked_by"])
+                self.assertIn("solo se permite con status blocked", errs[0].message)
+
+    def test_validation_change_is_accepted(self):
+        findings = self.change("validation")
+        self.assertEqual(self.errors(findings), [])
+
+    def test_blocked_task_without_blocked_by_fails(self):
+        data = self.task(task="create_x", status="BLOCKED")
+        data.pop("blocked_by", None)
+        errs = self.errors(self.run_validator("t/tasks/01-create-x.yaml", data, "task"))
+        self.assertEqual([e.field for e in errs], ["blocked_by"])
+        self.assertIn("obligatorio cuando status es BLOCKED", errs[0].message)
+
+    def test_blocked_task_with_blocked_by_passes(self):
+        self.assertEqual(self.errors(self.blocked_task(blocked_by=BLOCKED_BY)), [])
+
+    def test_blocked_by_on_non_blocked_task_fails(self):
+        for status in ("PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"):
+            with self.subTest(status=status):
+                data = self.task(task="create_x", status=status, blocked_by=BLOCKED_BY)
+                errs = self.errors(self.run_validator("t/tasks/01-create-x.yaml", data, "task"))
+                self.assertEqual([e.field for e in errs], ["blocked_by"])
+
+    def test_invalid_depends_on_type_fails(self):
+        block = dict(BLOCKED_BY, depends_on=[{"type": "team", "ref": "datos"}])
+        for findings in (self.change("blocked", blocked_by=block), self.blocked_task(blocked_by=block)):
+            errs = self.errors(findings)
+            self.assertEqual([e.field for e in errs], ["blocked_by.depends_on[0].type"])
+            self.assertIn("change, feature, task, external", errs[0].message)
+
+    def test_all_dependency_types_pass(self):
+        deps = [
+            {"type": "change", "ref": "analytics_chat/v2-report-api"},
+            {"type": "feature", "ref": "analytics_chat"},
+            {"type": "task", "ref": "analytics_chat/v2-report-api/create_report_endpoint"},
+            {"type": "external", "ref": "Acceso al DWH de produccion", "note": "Pedido al equipo de datos"},
+        ]
+        self.assertEqual(self.errors(self.change("blocked", blocked_by=dict(BLOCKED_BY, depends_on=deps))), [])
+
+    def test_missing_or_empty_parts_fail(self):
+        cases = {
+            "blocked_by.reason": dict(BLOCKED_BY, reason="  "),
+            "blocked_by.depends_on": dict(BLOCKED_BY, depends_on=[]),
+            "blocked_by.since": {k: v for k, v in BLOCKED_BY.items() if k != "since"},
+            "blocked_by.depends_on[0].ref": dict(BLOCKED_BY, depends_on=[{"type": "external"}]),
+        }
+        for field, block in cases.items():
+            with self.subTest(field=field):
+                errs = self.errors(self.change("blocked", blocked_by=block))
+                self.assertEqual([e.field for e in errs], [field])
+
+    def test_since_must_be_a_date(self):
+        for since, expected in (("20-12-2026", 1), ("2026-13-01", 1), ("2026-12-20", 0)):
+            with self.subTest(since=since):
+                errs = self.errors(self.change("blocked", blocked_by=dict(BLOCKED_BY, since=since)), "blocked_by.since")
+                self.assertEqual(len(errs), expected)
+
+    def test_unquoted_yaml_date_is_accepted(self):
+        path = self.tmp / "c" / "change.yaml"
+        path.parent.mkdir(parents=True)
+        data = load_example("change")
+        data["status"] = "blocked"
+        text = yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
+        text += "blocked_by:\n  reason: Falta acceso\n  since: 2026-12-20\n  depends_on:\n    - type: external\n      ref: Acceso\n"
+        path.write_text(text, encoding="utf-8")
+        self.assertEqual(self.errors(vs.validate_file(path, "change", self.schemas)), [])
+
+    def test_core_profile_reports_without_blocking(self):
+        path = self.write("f/changes/v1/tasks/01-create-x.yaml", self.task(task="create_x", status="BLOCKED"))
+        findings, _ = vs.validate_paths([str(path)], SCHEMAS_DIR, "core")
+        self.assertEqual(self.errors(findings), [])
+        self.assertTrue(any(f.field == "blocked_by" and f.message.startswith("(no bloquea)") for f in findings))
+        full, _ = vs.validate_paths([str(path)], SCHEMAS_DIR)
+        self.assertEqual([f.field for f in self.errors(full)], ["blocked_by"])
 
 
 class TaskLengthTests(SpecTestCase):

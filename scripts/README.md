@@ -46,13 +46,14 @@ python3 -m unittest discover -s scripts/tests -v   # validator tests
 
 **What it validates**:
 - Required fields, types, `max_length` and enums (`valores_permitidos`, including the `L1: description` format)
-- `status` as a closed list per spec type with exact casing: tasks use `PENDING`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED`; feature and change use `planned`, `in-progress`, `completed`, `cancelled`; technical has no status (see `context/sdd-specs/status-vocabulary.md`)
+- `status` as a closed list per spec type with exact casing: tasks use `PENDING`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED`, `CANCELLED`; change uses `planned`, `in-progress`, `blocked`, `validation`, `completed`, `cancelled`; feature uses `planned`, `in-progress`, `completed`, `cancelled`; technical has no status (see `context/sdd-specs/status-vocabulary.md`)
+- `blocked_by`: required when a change is `blocked` or a task is `BLOCKED`, and rejected with any other status; non-empty `reason`, `since` as a `YYYY-MM-DD` date and at least one `depends_on` item whose `type` is `change`, `feature`, `task` or `external`
 - Task file name pattern `NN-action-component.yaml` (2-digit NN, at most 50 characters without extension)
 - Task `task` length: OK up to 47, warning from 48 to 100, error above 100
 
 **Profiles** (`--profile`):
 - `full` (default): every rule fails.
-- `core`: the minimum a spec registry requires from its whole history. It covers `feature.yaml`, `change.yaml` and tasks: readable YAML and, for top-level fields, required fields, types, undeclared fields (`order` and `metadata` are tolerated) and the allowed values of `type` and `status`. Every other error, and everything in `technical.yaml`, is reported as `AVISO` with the prefix `(no bloquea)`.
+- `core`: the minimum a spec registry requires from its whole history. It covers `feature.yaml`, `change.yaml` and tasks: readable YAML and, for top-level fields, required fields, types, undeclared fields (`order` and `metadata` are tolerated) and the allowed values of `type` and `status`. Every other error, and everything in `technical.yaml`, is reported as `AVISO` with the prefix `(no bloquea)`. The `blocked_by` rules are not part of `core`, so historical `BLOCKED` tasks written before the block existed do not fail a whole-registry run; `validate_changed.py` (full profile) still fails a branch that adds a `blocked` change or a `BLOCKED` task without it.
 
 **Output and exit code**: every finding shows the file, field, value and allowed values, as `ERROR` or `AVISO`. Exit codes: `0` ok (warnings do not fail), `1` invalid specs (any `ERROR`), `2` environment or usage error (missing PyYAML with install instructions, schemas not found, bad arguments). Legacy docs under `docs/features` (free `phase`, `NN_snake_case.yaml` names, older structure) only produce warnings, but enum violations and task limits remain errors.
 

@@ -45,17 +45,86 @@ schema:
     valores_permitidos:
       - planned
       - in-progress
+      - blocked
+      - validation
       - completed
       - cancelled
     reglas:
-      - Al crear un change.yaml nuevo, siempre iniciar en planned
-      - Transiciones validas: planned → in-progress → completed | cancelled
-      - Lista cerrada. Cualquier otro valor (PLANNED, in_progress, Completed, DONE, BLOCKED) es invalido;
-        no inventes estados ni cambies el casing
+      - Al crear un change.yaml nuevo, siempre iniciar en planned. Los agentes que generan specs (product,
+        architect) nunca escriben otro valor; el resto lo fija quien implementa o valida el cambio
+      - "Transiciones validas: planned -> in-progress | blocked | cancelled; in-progress -> validation |
+        blocked | cancelled; blocked -> planned | in-progress | validation | cancelled (vuelve a donde
+        estaba); validation -> completed | in-progress | blocked | cancelled; completed y cancelled son
+        terminales"
+      - blocked significa que la version no puede avanzar por una dependencia. Exige el bloque
+        `blocked_by`; al desbloquear se elimina el bloque (la plataforma conserva el historial)
+      - validation ("En validacion") significa que la implementacion termino (todas las tasks COMPLETED o
+        CANCELLED) y una persona (desarrollador o QA) verifica que cumple los acceptance_criteria. No son
+        los tests automaticos ni la revision de la spec. La fija el PR de implementacion
+      - 'completed solo lo fija el PR de cierre del registry tras la validacion humana; ese PR agrega a
+        scope.description el parrafo "Validacion (YYYY-MM-DD): ..."'
+      - Lista cerrada. Cualquier otro valor (PLANNED, in_progress, Completed, DONE, BLOCKED, in-validation)
+        es invalido; no inventes estados ni cambies el casing
       - Comparte el concepto de ciclo de vida con feature.yaml y las tasks, no los valores. Las tasks usan
-        otro vocabulario en MAYUSCULAS (PENDING, IN_PROGRESS, COMPLETED, BLOCKED)
+        otro vocabulario en MAYUSCULAS (PENDING, IN_PROGRESS, COMPLETED, BLOCKED, CANCELLED) y feature.yaml
+        no tiene blocked ni validation
       - Vocabulario completo en context/sdd-specs/status-vocabulary.md
     ejemplo: planned
+
+  blocked_by:
+    tipo: objeto
+    obligatorio: false
+    descripcion: Motivo y dependencias de un bloqueo. Obligatorio cuando status es blocked y prohibido con cualquier otro status.
+    reglas:
+      - Obligatorio si status es blocked; si status es otro valor el bloque no debe existir (al desbloquear
+        se elimina; la plataforma conserva el historial)
+      - reason dice que falta para continuar, en lenguaje claro
+      - since es la fecha en que se bloqueo (YYYY-MM-DD)
+      - depends_on tiene al menos una dependencia
+      - "Formato de ref segun type: change -> <feature>/<change_id>; feature -> id de la feature;
+        task -> <feature>/<change_id>/<task>; external -> texto libre (ej. Acceso al DWH de produccion)"
+    campos:
+      reason:
+        tipo: string
+        obligatorio: true
+        descripcion: Que falta para continuar (no vacio).
+      since:
+        tipo: string (fecha)
+        obligatorio: true
+        patron: "^\\d{4}-\\d{2}-\\d{2}$"
+        formato: YYYY-MM-DD
+        descripcion: Fecha desde la que esta bloqueado, en formato YYYY-MM-DD.
+      depends_on:
+        tipo: lista de objetos
+        obligatorio: true
+        descripcion: Dependencias que bloquean (minimo 1).
+        campos_por_item:
+          type:
+            tipo: enum
+            obligatorio: true
+            descripcion: Tipo de dependencia.
+            valores_permitidos:
+              - change
+              - feature
+              - task
+              - external
+          ref:
+            tipo: string
+            obligatorio: true
+            descripcion: Referencia a la dependencia segun su type.
+          note:
+            tipo: string
+            obligatorio: false
+            descripcion: Aclaracion opcional sobre la dependencia.
+    ejemplo:
+      reason: Falta el acceso de lectura al DWH de produccion para validar los reportes
+      since: "2026-12-20"
+      depends_on:
+        - type: external
+          ref: Acceso al DWH de produccion
+          note: Solicitado al equipo de datos
+        - type: change
+          ref: warehouse_inventory_management/v1-bulk-import
 
   type:
     tipo: enum

@@ -67,14 +67,66 @@ schema:
       - "Transiciones validas: PENDING -> IN_PROGRESS | BLOCKED | CANCELLED; IN_PROGRESS -> COMPLETED |
         BLOCKED | PENDING | CANCELLED; BLOCKED -> PENDING | IN_PROGRESS | CANCELLED; COMPLETED y
         CANCELLED son terminales"
-      - BLOCKED significa que la tarea no puede avanzar por una dependencia externa a ella. El motivo se
-        documenta en `scope` o en las notas de la task; no existe un campo adicional para ello
+      - BLOCKED significa que la tarea no puede avanzar por una dependencia externa a ella. Exige el bloque
+        `blocked_by` (motivo, fecha y dependencias); al desbloquear se elimina el bloque (la plataforma
+        conserva el historial)
       - Una task depende de otras del mismo change con `depends_on`; eso no la hace BLOCKED
       - CANCELLED significa que la task ya no se hara (se descarto o la reemplazo otra). Se conserva en
         el change para trazabilidad, el motivo va en `scope` y no cuenta en el avance de la version (ni
         como completada ni en el total). No usar BLOCKED para una task cancelada
       - Vocabulario completo, transiciones y ejemplos invalidos en context/sdd-specs/status-vocabulary.md
     ejemplo: PENDING
+
+  blocked_by:
+    tipo: objeto
+    obligatorio: false
+    descripcion: Motivo y dependencias de un bloqueo. Obligatorio cuando status es BLOCKED y prohibido con cualquier otro status.
+    reglas:
+      - Obligatorio si status es BLOCKED; si status es otro valor el bloque no debe existir (al desbloquear
+        se elimina; la plataforma conserva el historial)
+      - Mismo formato que `blocked_by` de change.yaml (ver change.schema.yaml)
+      - Para depender de otra task del mismo change se usa `depends_on` de la task, que no la hace BLOCKED
+      - "Formato de ref segun type: change -> <feature>/<change_id>; feature -> id de la feature;
+        task -> <feature>/<change_id>/<task>; external -> texto libre (ej. Acceso al DWH de produccion)"
+    campos:
+      reason:
+        tipo: string
+        obligatorio: true
+        descripcion: Que falta para continuar (no vacio).
+      since:
+        tipo: string (fecha)
+        obligatorio: true
+        patron: "^\\d{4}-\\d{2}-\\d{2}$"
+        formato: YYYY-MM-DD
+        descripcion: Fecha desde la que esta bloqueada, en formato YYYY-MM-DD.
+      depends_on:
+        tipo: lista de objetos
+        obligatorio: true
+        descripcion: Dependencias que bloquean (minimo 1).
+        campos_por_item:
+          type:
+            tipo: enum
+            obligatorio: true
+            descripcion: Tipo de dependencia.
+            valores_permitidos:
+              - change
+              - feature
+              - task
+              - external
+          ref:
+            tipo: string
+            obligatorio: true
+            descripcion: Referencia a la dependencia segun su type.
+          note:
+            tipo: string
+            obligatorio: false
+            descripcion: Aclaracion opcional sobre la dependencia.
+    ejemplo:
+      reason: El endpoint de reportes depende del contrato que publica otro change
+      since: "2026-12-20"
+      depends_on:
+        - type: task
+          ref: analytics_chat/v2-report-api/create_report_endpoint
 
   phase:
     tipo: string

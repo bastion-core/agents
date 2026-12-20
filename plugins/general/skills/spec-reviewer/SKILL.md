@@ -14,13 +14,14 @@ Revisa especificaciones SDD (`feature.yaml`, `change.yaml`, `technical.yaml` y `
 | Spec | Valores permitidos (casing exacto) |
 |------|------------------------------------|
 | `task` | `PENDING`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED`, `CANCELLED` |
-| `change` | `planned`, `in-progress`, `completed`, `cancelled` |
+| `change` | `planned`, `in-progress`, `blocked`, `validation`, `completed`, `cancelled` |
 | `feature` (opcional) | `planned`, `in-progress`, `completed`, `cancelled` |
 | `technical` | no tiene `status` |
 
 - Se mantienen dos vocabularios: tasks en MAYUSCULAS, feature/change en minuscula con guion. No se unifican ni se mezclan.
-- `DONE`, `TODO`, `PLANNED` en una task, `CANCELED` o `cancelled` en una task, `IN-PROGRESS` en una task, `in_progress` en un change o `Completed` en cualquier spec son errores, no variantes aceptables.
+- `DONE`, `TODO`, `PLANNED` en una task, `CANCELED` o `cancelled` en una task, `IN-PROGRESS` en una task, `in_progress` o `BLOCKED` en un change, `blocked` o `validation` en una feature o `Completed` en cualquier spec son errores, no variantes aceptables.
 - Aplica tambien a `change.dependencies.features[].status` (vocabulario de feature).
+- `blocked_by` es obligatorio en un change `blocked` y en una task `BLOCKED`, y prohibido en cualquier otro estado (el validador lo comprueba). Lleva `reason` no vacio, `since` (YYYY-MM-DD) y `depends_on` con al menos un item `{type: change|feature|task|external, ref, note?}`.
 - No corregir un estado "para que pase": la correccion debe reflejar el estado real. Si no esta claro cual es, preguntar a quien pide la revision.
 
 ## Ejecutar el validador
@@ -66,11 +67,12 @@ Si por alguna razon no se puede ejecutar el validador (sin Python, sin permisos 
 ## Revision manual
 
 - **Coherencia change - tasks**: cada elemento de `scope.in_scope` del change queda cubierto por al menos una task, y ninguna task implementa algo de `out_of_scope`. El campo `feature` coincide entre `feature.yaml`, `change.yaml` y `technical.yaml`, y `change_id` coincide con el directorio en `changes/`.
-- **Estados coherentes con el ciclo de vida**: una spec recien generada nace en `planned` (feature/change) y sus tasks en `PENDING`; `IN_PROGRESS`, `BLOCKED` y `COMPLETED` solo aparecen si alguien ya ejecuto trabajo. Una task `BLOCKED` explica el motivo (dependencia externa) en `scope` o notas. Un change `completed` no tiene tasks `PENDING`, `IN_PROGRESS` ni `BLOCKED`.
+- **Estados coherentes con el ciclo de vida**: una spec recien generada nace en `planned` (feature/change) y sus tasks en `PENDING`; `IN_PROGRESS`, `BLOCKED` y `COMPLETED` solo aparecen si alguien ya ejecuto trabajo.
+- **Bloqueos y validacion**: una task `BLOCKED` o un change `blocked` explica el motivo en `blocked_by` y cada `ref` sigue el formato de su `type` (`<feature>/<change_id>`, id de feature, `<feature>/<change_id>/<task>` o texto libre). Un change `validation` o `completed` no tiene tasks `PENDING`, `IN_PROGRESS` ni `BLOCKED`; un change `completed` tiene en `scope.description` el parrafo `Validacion (YYYY-MM-DD): ...` del PR de cierre.
 - **`depends_on` validos**: cada referencia es el campo `task` de otra task del mismo change, sin ciclos ni autodependencias, y el orden de los numeros `NN` es compatible con las dependencias.
 - **`acceptance` verificable**: minimo 2 criterios por task, cada uno comprobable con un test o inspeccion objetiva (sin "funciona bien", "es rapido"). Los criterios del change/feature no mencionan tecnologias.
 - **Nombres**: `task` en snake_case y coincidente con el archivo sin contador; archivo `NN-accion-componente.yaml` (NN de 2 digitos, maximo 50 caracteres sin extension, maximo 99 tasks por change). El `task` tiene guia de 47 caracteres; el validador avisa de 48 a 100 y falla por encima de 100.
-- **Campos fuera de schema**: no hay campos inventados en tasks (`feature`, `title`, `assigned_to`, `repo`, `implementation_steps`, `blocked_reason`, etc.); el motivo de un bloqueo va en `scope`.
+- **Campos fuera de schema**: no hay campos inventados en tasks (`feature`, `title`, `assigned_to`, `repo`, `implementation_steps`, `blocked_reason`, etc.); el motivo de un bloqueo va en `blocked_by`.
 - **`assigned_subagent`** y **`assigned_skills`**: slugs `plugin:agent` y `plugin:skill` (patron `^[a-z0-9-]+:[a-z0-9-]+$` del schema, que el validador aplica), sin prosa; `assigned_skills` solo para skills que el sub-agente no declara en su frontmatter.
 - **Idioma**: contenido descriptivo en espanol y claves en ingles.
 

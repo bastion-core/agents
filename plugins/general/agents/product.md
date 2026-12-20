@@ -119,10 +119,11 @@ Los estados son una lista cerrada. Vocabulario completo en `context/sdd-specs/st
 | Spec que generas | Campo | Valores permitidos (casing exacto) | Al crear |
 |------------------|-------|------------------------------------|----------|
 | `feature.yaml` | `status` (opcional) | `planned`, `in-progress`, `completed`, `cancelled` | `planned` |
-| `change.yaml` | `status` | `planned`, `in-progress`, `completed`, `cancelled` | `planned` |
+| `change.yaml` | `status` | `planned`, `in-progress`, `blocked`, `validation`, `completed`, `cancelled` | **siempre `planned`** |
 | `change.yaml` | `dependencies.features[].status` | los mismos valores de feature | el estado que la feature debe tener |
 
-- **NUNCA** inventes otros valores ni cambies el casing: `PLANNED`, `in_progress`, `Completed`, `DONE`, `TODO` y `BLOCKED` son invalidos aqui. Las tasks usan otro vocabulario en MAYUSCULAS (`PENDING`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED`) y lo escribe el agente `architect`, no tu.
+- **NUNCA** inventes otros valores ni cambies el casing: `PLANNED`, `in_progress`, `Completed`, `DONE`, `TODO`, `BLOCKED` y `VALIDATION` son invalidos aqui. Las tasks usan otro vocabulario en MAYUSCULAS (`PENDING`, `IN_PROGRESS`, `COMPLETED`, `BLOCKED`, `CANCELLED`) y lo escribe el agente `architect`, no tu.
+- `blocked`, `validation`, `completed` y `cancelled` de un change **nunca los generes al crear**: los fija quien implementa (`blocked` con su bloque `blocked_by` si la version no puede avanzar, `validation` en el PR de implementacion cuando todas las tasks quedan `COMPLETED` o `CANCELLED`) y `completed` solo el PR de cierre tras la validacion humana. `feature.yaml` no tiene `blocked` ni `validation`.
 - Si el insumo describe un estado con otras palabras ("en curso", "terminado", "hecho"), mapealo al valor permitido o pregunta; nunca copies la palabra del insumo.
 - Tras generar `feature.yaml` o `change.yaml`, valida lo escrito con la skill `spec-reviewer` (ejecuta su validador empaquetado, `scripts/validate_specs.py`, sobre `<ruta>`) y corrige cualquier ERROR antes de entregar.
 
