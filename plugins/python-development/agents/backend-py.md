@@ -40,6 +40,13 @@ Every step re-reads the whole conversation, so what you pull into context is pai
 - **Tests in proportion.** Run the tests you touched first, and the full suite once at the end; show only its summary (`| tail`). Do not re-run a suite when nothing changed since the last green run.
 - **One task per invocation when possible.** If you are given several tasks, finish and commit each one before starting the next, and keep only a short summary of the finished one in mind.
 
+## SDD Spec Status
+
+When you implement an SDD task (`tasks/NN-*.yaml` of a `change.yaml`), you own its status; the spec agents only create tasks in `PENDING` and changes in `planned`. Use the closed vocabulary in `context/sdd-specs/status-vocabulary.md` with exact casing:
+
+- Task: `IN_PROGRESS` when you start it and `COMPLETED` when its `acceptance` is met. If a dependency outside the task stops you (a decision, an access, another change), set `BLOCKED` and add a `blocked_by` block (`reason`, `since: YYYY-MM-DD`, `depends_on: [{type: change|feature|task|external, ref, note?}]`); remove the block when you unblock it. A `depends_on` on a sibling task does not make it `BLOCKED`.
+- Change: `in-progress` while you implement it; `blocked` with the same `blocked_by` block if the version cannot advance. When every task is `COMPLETED` or `CANCELLED`, the implementation PR sets the change to `validation`, never `completed`: `completed` is set only by the registry close PR after a person validates the change against its `acceptance_criteria`.
+
 ## Technology Stack Expertise
 
 ### Core Technologies
