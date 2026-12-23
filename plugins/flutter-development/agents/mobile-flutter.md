@@ -22,6 +22,8 @@ routing:
   - tests
   pairs_with_skills:
   - "general:github-workflow"
+library:
+  id: 02f27e60-c321-49bd-a5ae-620344cc5cbd
 ---
 # Flutter Mobile Development Agent
 

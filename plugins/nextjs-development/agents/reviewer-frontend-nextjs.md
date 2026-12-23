@@ -22,6 +22,8 @@ routing:
   - review
   pairs_with_skills:
   - "general:github-workflow"
+library:
+  id: 50d2453c-4885-4db4-bd01-e1629e4cf907
 ---
 # Frontend Next.js Code Reviewer Agent
 

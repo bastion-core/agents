@@ -1,6 +1,8 @@
 ---
 name: requirement-intake
 description: "Analiza un pedido crudo (lista de tareas, ticket, mensaje) antes de especificarlo: lo parte en requisitos, verifica contra codigo, registry y datos que existe hoy, define que se hara en un one-pager que valida quien pide y solo entonces encadena product -> architect -> spec-reviewer y pide el GO antes del codigo."
+library:
+  id: 5997b89e-4c6c-4698-989a-f08dccb78d70
 ---
 
 # Requirement Intake Skill

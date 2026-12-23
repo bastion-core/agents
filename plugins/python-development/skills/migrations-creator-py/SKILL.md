@@ -2,6 +2,8 @@
 name: migrations-creator-py
 description: Database migrations creator skill for Alembic-based projects with a shared library architecture (two-repo pattern). Handles full lifecycle from migration creation to library versioning and release.
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Agent
+library:
+  id: a0437ffc-c235-4850-a78a-fa8489697b6d
 ---
 
 # Database Migrations Creator

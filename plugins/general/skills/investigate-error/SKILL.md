@@ -1,6 +1,8 @@
 ---
 name: investigate-error
 description: "Investiga errores de carga de Voltop en solo lectura (Loki + BigQuery). Úsala ante «investiga el error de…», «Revisa las últimas sesiones de este usuario {correo} para ver si tuvo errores y qué pasó» o «¿Ha habido algún error de carga de algún usuario en las últimas 3 horas?»."
+library:
+  id: 1e4f4e5b-3f64-4f61-bd72-31b8b54593c2
 ---
 
 # Investigate Error Skill

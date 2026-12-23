@@ -1,6 +1,8 @@
 ---
 name: executive-summary
 description: "Genera un resumen ejecutivo HTML de una iniciativa en varias entregas (problema, qué ve el usuario, qué se hará y orden) para confirmarlo en la daily antes de escribir las specs SDD."
+library:
+  id: f9965760-f383-40f7-b64d-13f09f1b2e6c
 ---
 
 # Executive Summary Skill

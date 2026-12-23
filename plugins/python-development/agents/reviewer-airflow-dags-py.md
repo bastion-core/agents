@@ -27,6 +27,8 @@ routing:
   - "python-development:qa-airflow-dags-py"
   - "python-development:qa-backend-py"
   - "general:github-workflow"
+library:
+  id: 060ad4b1-ec42-48f8-bae6-eb07c2aaeb69
 ---
 # Airflow DAGs Code Reviewer Agent
 

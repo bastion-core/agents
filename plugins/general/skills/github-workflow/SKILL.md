@@ -2,6 +2,8 @@
 name: github-workflow
 description: Estándares y templates para el flujo de trabajo en GitHub, incluyendo nombres de rama, mensajes de commit, Pull Requests y Releases en inglés.
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
+library:
+  id: 23138ff4-6095-4ada-a45c-9d18f96b942d
 ---
 
 # GitHub Workflow Skill

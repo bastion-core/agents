@@ -27,6 +27,8 @@ routing:
   - "python-development:backend-py"
   - "python-development:qa-backend-py"
   - "general:github-workflow"
+library:
+  id: a2961cc5-b897-423b-9dd7-5c6ff0e9b184
 ---
 # Alembic Migration Job Code Reviewer Agent
 

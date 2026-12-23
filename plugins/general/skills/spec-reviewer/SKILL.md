@@ -1,6 +1,8 @@
 ---
 name: spec-reviewer
 description: "Revisa specs SDD (feature, change, technical, tasks) con el validador y a mano; rechaza estados fuera de la lista cerrada de status-vocabulary.md."
+library:
+  id: ec476071-e9e6-4caf-b943-318a004df171
 ---
 
 # Spec Reviewer Skill

@@ -366,8 +366,104 @@ PYEOF
         fi
     fi
 
+    # Test 14: Bloque 'library' opcional (docs/LIBRARY_METADATA.md). Sin el
+    # bloque el archivo sigue siendo valido; con el bloque solo se acepta
+    # 'id' con un UUID v4 en minusculas.
+    if sed -n '/^---$/,/^---$/p' "$agent_file" | grep -q "^library:"; then
+        if python3 -c "import yaml" >/dev/null 2>&1; then
+            library_report=$(python3 - "$agent_file" <<'PYEOF'
+import re, sys, yaml
+
+UUID_V4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+
+text = open(sys.argv[1], encoding="utf-8").read()
+parts = text.split("\n---\n", 1)
+try:
+    front = yaml.safe_load(parts[0].removeprefix("---\n"))
+except yaml.YAMLError as exc:
+    print(f"FAIL|frontmatter is not valid YAML: {exc}")
+    sys.exit(0)
+
+library = front.get("library")
+errors = []
+if not isinstance(library, dict):
+    errors.append("library must be a mapping")
+else:
+    for key in sorted(set(map(str, library)) - {"id"}):
+        errors.append(f"unknown library key '{key}'")
+    library_id = library.get("id")
+    if "id" not in library:
+        errors.append("library.id is required")
+    elif not isinstance(library_id, str) or not UUID_V4.fullmatch(library_id):
+        errors.append(f"library.id '{library_id}' must be a lowercase UUID v4")
+for error in errors:
+    print(f"FAIL|{error}")
+if not errors:
+    print("PASS|library block has a valid shape")
+PYEOF
+            )
+            while IFS= read -r line; do
+                [ -z "$line" ] && continue
+                case "$line" in
+                    PASS\|*) print_pass "${line#PASS|}" ;;
+                    FAIL\|*) print_fail "${line#FAIL|}" ;;
+                esac
+            done <<< "$library_report"
+        else
+            print_warn "pyyaml not available, skipping library block check"
+        fi
+    fi
+
     echo ""
 done < <(find "$PLUGINS_DIR" -type f \( -path "$PLUGINS_DIR/*/agents/*.md" -o -path "$PLUGINS_DIR/*/skills/*/SKILL.md" \) ! -name "README.md" -print0 | sort -z)
+
+# ─── library.id unico en todo el repositorio ─────────────────────────────────
+# El id identifica la entrada en la plataforma aunque cambie el nombre, asi
+# que no puede repetirse entre agentes y skills.
+echo -e "${YELLOW}Testing library.id uniqueness${NC}"
+echo "────────────────────────────────────────────────"
+
+if python3 -c "import yaml" >/dev/null 2>&1; then
+    unique_report=$(python3 - "$PLUGINS_DIR" <<'PYEOF'
+import glob, os, sys, yaml
+
+plugins_dir = sys.argv[1]
+paths = glob.glob(os.path.join(plugins_dir, "*", "agents", "*.md"))
+paths += glob.glob(os.path.join(plugins_dir, "*", "skills", "*", "SKILL.md"))
+seen = {}
+duplicates = False
+for path in sorted(p for p in paths if os.path.basename(p) != "README.md"):
+    text = open(path, encoding="utf-8").read()
+    try:
+        front = yaml.safe_load(text.split("\n---\n", 1)[0].removeprefix("---\n"))
+    except yaml.YAMLError:
+        continue
+    library = front.get("library") if isinstance(front, dict) else None
+    library_id = library.get("id") if isinstance(library, dict) else None
+    if not isinstance(library_id, str):
+        continue
+    rel = os.path.relpath(path, plugins_dir)
+    if library_id in seen:
+        print(f"FAIL|library.id {library_id} is repeated in {seen[library_id]} and {rel}")
+        duplicates = True
+    else:
+        seen[library_id] = rel
+if not duplicates:
+    print(f"PASS|{len(seen)} library.id value(s), none repeated")
+PYEOF
+    )
+    while IFS= read -r line; do
+        [ -z "$line" ] && continue
+        case "$line" in
+            PASS\|*) print_pass "${line#PASS|}" ;;
+            FAIL\|*) print_fail "${line#FAIL|}" ;;
+        esac
+    done <<< "$unique_report"
+else
+    print_warn "pyyaml not available, skipping library.id uniqueness check"
+fi
+
+echo ""
 
 # Resumen final
 echo -e "${BLUE}"

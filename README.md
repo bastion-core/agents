@@ -626,6 +626,7 @@ Your agent prompt here...
 - `model`: Modelo a usar (`inherit`, `sonnet`, `opus`, `haiku`)
 - `color`: Color para la UI (`blue`, `green`, `yellow`, `red`, `purple`, `cyan`)
 - `routing` (opcional): stacks, rutas, tipos de tarea y skills con los que la plataforma SDD recomienda el agente. Ver [Bloque routing en el frontmatter](./docs/ROUTING_METADATA.md)
+- `library` (opcional): `id` estable (UUID v4) que pone la plataforma Capsule Code al proponer cambios. Ver [Library block in the frontmatter](./docs/LIBRARY_METADATA.md)
 
 ### Agregar un Nuevo Agente a un Plugin Existente
 
@@ -868,4 +869,5 @@ Los plugins tienen namespaces automáticos para evitar conflictos:
 - [Guía Rápida](docs/QUICKSTART_TO_USE_AGENTS.md) - Inicio rápido con agentes y workflows
 - [Documentación de Scripts](./scripts/README.md) - Documentación de scripts de sincronización
 - [Documentación de Workflows](./git-workflows/README.md) - Workflows de GitHub Actions
+- [Library block in the frontmatter](./docs/LIBRARY_METADATA.md) - `library.id`, propuestas desde Capsule Code y protección de `main`
 - [Claude Code Documentation](https://docs.anthropic.com/claude/docs) - Documentación oficial de Claude

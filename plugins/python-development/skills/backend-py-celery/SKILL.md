@@ -2,6 +2,8 @@
 name: backend-py-celery
 description: Backend Python Celery Development Agent specializing in FastAPI routes and Celery scheduled tasks with Clean Architecture, dependency injection, and centralized repository libraries.
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Agent
+library:
+  id: 90f411f0-3517-463f-8c50-c97aad755bfc
 ---
 
 # Backend Python Celery - Development Agent

@@ -21,6 +21,8 @@ routing:
   - review
   pairs_with_skills:
   - "general:github-workflow"
+library:
+  id: 28bac177-d141-411b-8a01-61155c1c826c
 ---
 
 # Fullstack Next.js Security Reviewer Agent
