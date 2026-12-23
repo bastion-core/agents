@@ -468,8 +468,11 @@ claude-agents/
 │   ├── general/                          # Agentes agnósticos de lenguaje
 │   │   ├── README.md
 │   │   ├── agents/
-│   │   │   └── architect.md             # Agente de arquitectura
+│   │   │   ├── architect.md             # Agente de arquitectura
+│   │   │   └── data-analyst-bi.md       # Agente de análisis y BI
 │   │   └── skills/
+│   │       ├── data-analyst-bi/         # Fichas de KPI, SQL analítico, dashboards
+│   │       ├── data-architecture-postgre/ # Diseño de tablas del DWH
 │   │       └── spec-reviewer/           # Revisor de specs SDD
 │   ├── python-development/              # Ecosistema Python
 │   │   ├── README.md
@@ -478,9 +481,12 @@ claude-agents/
 │   │   │   ├── qa-backend-py.md        # Agente de QA/testing
 │   │   │   ├── reviewer-backend-py.md  # Agente de code review
 │   │   │   ├── reviewer-library-py.md  # Agente de review de librerías
+│   │   │   ├── data-engineer-airflow.md         # Agente de DAGs Airflow y dbt
 │   │   │   ├── reviewer-airflow-dags-py.md      # Agente de review de DAGs Airflow
+│   │   │   ├── reviewer-dbt-models-py.md        # Agente de review de modelos dbt
 │   │   │   └── reviewer-alembic-backend-py.md   # Agente de review de jobs Alembic
 │   │   └── skills/                     # Un directorio por skill, cada uno con SKILL.md
+│   │       ├── analytics-engineer/     # Skill de modelos dbt
 │   │       ├── backend-py/             # Skill de estándares backend Python
 │   │       ├── backend-py-alembic/     # Skill de criterios Alembic
 │   │       ├── backend-py-celery/      # Skill FastAPI + Celery

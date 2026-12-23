@@ -24,6 +24,9 @@ Quality Assurance agent for Python backend applications with comprehensive testi
 - Implementing integration tests
 - Ensuring code coverage
 
+#### data-engineer-airflow.md
+Implements Airflow pipelines on the `airflow-dags-scaffold` framework: thin DAGs, Steps composed in a `Pipeline`, the Queries Module, idempotent loads and `sql/` migrations. In repos that already have a dbt project it also writes the dbt models of the domains that live in dbt (one owner per table, no Cosmos). Uses `qa-airflow-dags-py`, `data-architecture-postgre` and `analytics-engineer`.
+
 ### Code Review Agents
 
 #### reviewer-backend-py.md
@@ -55,7 +58,14 @@ Code reviewer for Alembic migration job projects (`db-migrator`-style repositori
 
 **Testing policy**: migration files under `alembic/versions/` and one-off scripts under `scripts/` are exempt from unit tests — they are validated by structure, safety criteria and the `upgrade → downgrade → upgrade` cycle. Unit tests are required only for `src/`.
 
+#### reviewer-dbt-models-py.md
+Code reviewer for dbt projects (`dbt/`, `sql/dbt_project/`) in Airflow DAG repos. Checks table ownership against the Python pipeline, layering and target schemas, grain tests, deterministic incrementals, docs and PII tags, and credentials in the repo. Used by the `code-review-dbt-models-py.yml` workflow.
+
 ## Available Skills
+
+### analytics-engineer
+dbt standards for DAG repos that already use dbt: boundary with the Python pipeline, `stg_`/`int_`/marts layering, `generate_schema_name`, materializations, tests, docs, seeds, `profiles.yml` with `env_var()`, and running `dbt build` from Airflow. Cosmos and the dbt Semantic Layer are out of scope.
+
 
 ### backend-py.md
 General Python backend standards, framework-agnostic: layering rules for Clean/Hexagonal Architecture, SOLID, dependency injection, typing, error handling, configuration and secrets, persistence and performance criteria.

@@ -12,10 +12,17 @@ Language-agnostic agents that work across all technologies and programming langu
 
 - **product.md**: Product Specification Agent that analyzes documents, images, and business context to generate standardized `feature.yaml` files. The generated specification serves as a Definition of Ready (DoR) for engineering teams, ensuring all product requirements are clear, complete, and actionable before implementation begins.
 
+### Data & BI
+
+- **data-analyst-bi.md**: Turns business questions into KPI cards (the single definition of a metric, aligned with the metric registry), reproducible analytical SQL over `core`/`marts`, and Superset dashboard specifications. Hands production metrics to `data-engineer-airflow` through the feature spec.
+
 ## Available Skills
 
 - **executive-summary**: Builds a one-page HTML executive summary of a multi-release initiative before any SDD spec is written: what changes, why the releases go in that order and, per release, today's problem with a verified example, what the user will see, the steps with their status, dependencies and external blockers. It is presented at the daily and confirmed by the team; only then does `product` write `feature.yaml` and `change.yaml`. Template in `references/template.html`.
 - **spec-reviewer**: Reviews SDD specs (`feature.yaml`, `change.yaml`, `technical.yaml` and `tasks/*.yaml`). Runs the validator bundled with the skill (`scripts/validate_specs.py` plus `schemas/`) and manually checks what the script cannot (change/task coherence, `depends_on`, verifiable `acceptance`). It rejects any `status` outside the closed vocabulary defined in `references/status-vocabulary.md` (the skill's copy of `context/sdd-specs/status-vocabulary.md`) and reports the value with the allowed ones.
+
+- **data-analyst-bi**: KPI card, analytical SQL patterns (ratios, period variation, cohorts, funnels, rolling windows) and dashboard specification for Superset.
+- **data-architecture-postgre**: DWH table design in PostgreSQL for the scaffold's `sql/` runner: naming per layer, types, column order for large tables, safe DDL without `CONCURRENTLY`, dimensional modeling and PII classification.
 
 - **investigate-error**: Investigates Voltop charging errors in read-only mode. Joins backend lines from production Loki (Grafana MCP) with app events from the Firebase export in BigQuery, by internal `user_id`, `session_ref` and `session_id`, and returns one trace per session (step where it ended, `error.code`, what the driver saw, probable cause, what to check). Answers the two product-owner questions ("review the last sessions of this user {correo}" and "any charging error in the last 3 hours?"); the email is resolved to ids through a single parameterised lookup tool and never appears in queries or answers. Default window 24 h (7 days by email), maximum 7 days. Setup of the three read-only MCP servers (Grafana, BigQuery, `voltop-db-lookup`) is in `skills/investigate-error/references/setup.md`.
 - **requirement-intake**: Turns a raw request (task list, ticket, message) into verified input for the `product` agent. Splits it into requirements, checks what exists today against code, registry and data, writes a one-pager (`references/one-pager.template.md`) that the requester validates, and only then chains `product` -> `architect` -> `spec-reviewer`, asking for an explicit GO before any code.
