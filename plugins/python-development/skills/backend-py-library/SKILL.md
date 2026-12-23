@@ -2,6 +2,8 @@
 name: backend-py-library
 description: Develops internal Python libraries with Hexagonal Architecture, creating repositories, entities, DTOs, interactors, and mappers using SQLAlchemy and Pydantic.
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Agent
+library:
+  id: e42e1a15-b41f-4027-a64e-57ebaaf4df1a
 ---
 
 # Backend Python Library - Development Agent

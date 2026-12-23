@@ -21,6 +21,8 @@ routing:
   - "python-development:backend-py-library"
   - "python-development:qa-backend-py"
   - "general:github-workflow"
+library:
+  id: 7b6e540c-a9d2-42c5-98f9-2cc72b586b8a
 ---
 # Backend Python Library Code Reviewer Agent
 

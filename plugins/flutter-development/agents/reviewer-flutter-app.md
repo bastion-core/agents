@@ -21,6 +21,8 @@ routing:
   - review
   pairs_with_skills:
   - "general:github-workflow"
+library:
+  id: e3283b53-c022-40ab-ab9a-3439acf8e059
 ---
 # Flutter Code Review Agent
 

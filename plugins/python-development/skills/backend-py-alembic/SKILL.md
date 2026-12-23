@@ -1,6 +1,8 @@
 ---
 name: backend-py-alembic
 description: Quality criteria to analyze and review Python Alembic migration jobs — revision chain integrity, upgrade/downgrade symmetry, DDL safety, indexing and data migrations under alembic/versions.
+library:
+  id: a74ca744-eda3-4518-b52f-8c08c45271ac
 ---
 
 # Alembic Migration Job Standards Skill

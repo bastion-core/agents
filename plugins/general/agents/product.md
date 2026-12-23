@@ -20,6 +20,8 @@ routing:
   pairs_with_skills:
   - "general:spec-reviewer"
   - "general:github-workflow"
+library:
+  id: d9a37294-54a9-420a-8be2-52c663583c59
 ---
 # Product Specification Agent
 

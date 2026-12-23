@@ -21,6 +21,8 @@ routing:
   pairs_with_skills:
   - "general:spec-reviewer"
   - "general:github-workflow"
+library:
+  id: c1e248dd-74c6-474f-8d53-cf0760d71ae1
 ---
 # Software Architect Agent
 

@@ -23,6 +23,8 @@ routing:
   - tests
   pairs_with_skills:
   - "general:github-workflow"
+library:
+  id: 4d144d2d-4721-4776-a4d2-9a29d01f1ce3
 ---
 # Frontend Next.js Development Agent
 

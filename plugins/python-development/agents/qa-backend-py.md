@@ -18,6 +18,8 @@ routing:
   pairs_with_skills:
   - "python-development:qa-backend-py"
   - "general:github-workflow"
+library:
+  id: 5f35a3cd-f0d7-4496-ba15-b3f037db3b18
 ---
 # QA Backend Python Agent
 

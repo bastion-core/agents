@@ -24,6 +24,8 @@ routing:
   - "python-development:backend-py-celery"
   - "python-development:backend-py-library"
   - "general:github-workflow"
+library:
+  id: c01d3907-8693-483a-943e-99cce0c1ae24
 ---
 # Backend Python Development Agent
 

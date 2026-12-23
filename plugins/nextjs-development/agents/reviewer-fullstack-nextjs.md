@@ -21,6 +21,8 @@ routing:
   - review
   pairs_with_skills:
   - "general:github-workflow"
+library:
+  id: 0554d1c3-32e1-4ada-8db6-e5d398a24044
 ---
 
 # Fullstack Next.js Code Reviewer Agent (Hexagonal + Prisma)

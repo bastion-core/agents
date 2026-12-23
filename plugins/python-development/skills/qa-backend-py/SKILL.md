@@ -1,6 +1,8 @@
 ---
 name: qa-backend-py
 description: Procedimientos de QA para Python backend, incluyendo unit tests, integración y cobertura >90%.
+library:
+  id: 3db2f68b-4dd3-4b95-99c2-918790c53737
 ---
 # QA Backend Python Skill
 

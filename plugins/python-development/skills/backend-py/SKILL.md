@@ -1,6 +1,8 @@
 ---
 name: backend-py
 description: General Python backend standards for Clean/Hexagonal Architecture projects — layering, SOLID, dependency injection, typing, error handling, configuration, security and performance criteria, framework-agnostic.
+library:
+  id: 7934c021-2455-4fd9-962f-c31879634cb5
 ---
 
 # Backend Python Standards Skill
