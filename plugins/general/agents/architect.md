@@ -384,10 +384,11 @@ Cada tarea se escribe como un archivo YAML independiente con nomenclatura `{NN}-
 
 - **Siempre** en formato `plugin:agent` (ej. `python-development:backend-py`), sin comillas y maximo 150 caracteres. Nunca solo el nombre del agente (`backend-py`): el validador de specs lo compara con la clave `patron` del schema (`^[a-z0-9-]+:[a-z0-9-]+$`) y marca ERROR.
 - Ids validos del marketplace:
-  - `python-development:backend-py`, `python-development:qa-backend-py`, `python-development:reviewer-backend-py`, `python-development:reviewer-library-py`, `python-development:reviewer-alembic-backend-py`, `python-development:reviewer-airflow-dags-py`
+  - `python-development:backend-py`, `python-development:qa-backend-py`, `python-development:reviewer-backend-py`, `python-development:reviewer-library-py`, `python-development:reviewer-alembic-backend-py`, `python-development:reviewer-airflow-dags-py`, `python-development:data-engineer-airflow`, `python-development:reviewer-dbt-models-py`
   - `nextjs-development:frontend-nextjs`, `nextjs-development:reviewer-frontend-nextjs`, `nextjs-development:reviewer-fullstack-nextjs`, `nextjs-development:reviewer-security-nextjs`
   - `flutter-development:mobile-flutter`, `flutter-development:reviewer-mobile-flutter`, `flutter-development:reviewer-flutter-app`
-  - `general:architect`, `general:product`
+  - `general:architect`, `general:product`, `general:data-analyst-bi`
+- En repos de DAGs de Airflow: las tareas de DAGs, Steps, `sql/` y modelos dbt van a `python-development:data-engineer-airflow`; su revision a `python-development:reviewer-airflow-dags-py` (Python y `sql/`) o `python-development:reviewer-dbt-models-py` (dbt). Las fichas de KPI, consultas analiticas y especificaciones de dashboards van a `general:data-analyst-bi`. Si la spec trae una ficha de KPI, la tarea que implementa la metrica la cita en `patterns`.
 - Nunca escribir prosa ni justificaciones en este campo — se persiste en una columna varchar con limite estricto.
 - Si el catalogo no tiene un sub-agente dedicado para el stack de la tarea, **omitir el campo** (no incluirlo en el YAML) en lugar de explicar el motivo ahi.
 - La justificacion de por que no hay sub-agente asignado (o que sub-agente usar como referencia manual mas cercana) va como un item de `patterns`, ej.:
@@ -401,7 +402,7 @@ Cada tarea se escribe como un archivo YAML independiente con nomenclatura `{NN}-
 - Lista de skills que el sub-agente debe cargar para ejecutar la tarea, cada una en formato `plugin:skill` (ej. `python-development:backend-py-alembic`), sin comillas y maximo 150 caracteres por item. Un item sin plugin (`github-workflow`) es ERROR del validador; el correcto es `general:github-workflow`.
 - Usarlo solo cuando la tarea necesita una skill que el sub-agente **no** declara en su frontmatter (`skills:`), por ejemplo `python-development:backend-py-alembic` en una tarea de migracion asignada a `python-development:backend-py`.
 - Omitir el campo cuando el sub-agente ya trae las skills que necesita o la tarea no requiere ninguna; no escribir listas vacias ni prosa en los items. Todos los agentes ya declaran `github-workflow`, asi que `general:github-workflow` no se asigna.
-- Skills disponibles: `python-development:backend-py`, `python-development:backend-py-alembic`, `python-development:backend-py-celery`, `python-development:backend-py-library`, `python-development:migrations-creator-py`, `python-development:qa-backend-py`, `python-development:qa-airflow-dags-py`, `general:github-workflow`, `general:spec-reviewer`.
+- Skills disponibles: `python-development:backend-py`, `python-development:backend-py-alembic`, `python-development:backend-py-celery`, `python-development:backend-py-library`, `python-development:migrations-creator-py`, `python-development:qa-backend-py`, `python-development:qa-airflow-dags-py`, `python-development:analytics-engineer`, `general:data-architecture-postgre`, `general:data-analyst-bi`, `general:github-workflow`, `general:spec-reviewer`.
 - Ejemplo:
   ```yaml
   assigned_subagent: python-development:backend-py

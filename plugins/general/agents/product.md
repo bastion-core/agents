@@ -178,6 +178,14 @@ contenga. No los inventes y no preguntes por ellos: su ausencia no bloquea nada.
 mejor con `description` y `acceptance_criteria`. Agregar una epica de un parrafo y tres historias
 que repiten los criterios globales no hace la spec mas completa, la hace mas larga.
 
+**Funcionalidades de datos (KPIs, marts, dashboards)**: cuando la funcionalidad crea o cambia una
+metrica, cada KPI se describe con su ficha (skill `general:data-analyst-bi`, `references/kpi_card.md`):
+`metric_nk`, formula con numerador y denominador, grano, filtros y exclusiones, ventana en UTC, cadencia y
+responsable. La ficha va en `business_rules`; la tabla o mart destino y el dashboard que la consume van en
+`outputs`; y `tests_scope` incluye un caso con cifras que recorra la formula. No uses adjetivos ("tasa
+alta", "usuarios activos") sin la regla que los define. Si el insumo no trae la definicion de una metrica,
+pidela como pregunta: una metrica sin definicion no esta lista para ingenieria.
+
 **Consolidacion de multiples fuentes**:
 - Si hay informacion de multiples fuentes, consolidar sin duplicar
 - Si hay contradicciones entre fuentes, preguntar al usuario cual es la correcta

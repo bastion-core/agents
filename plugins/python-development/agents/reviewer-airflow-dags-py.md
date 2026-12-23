@@ -7,6 +7,7 @@ skills:
 - github-workflow
 - qa-backend-py
 - qa-airflow-dags-py
+- data-architecture-postgre
 context:
 - context/airflow-python-dags/architecture.md
 - context/airflow-python-dags/dev_patterns.md
@@ -26,6 +27,7 @@ routing:
   pairs_with_skills:
   - "python-development:qa-airflow-dags-py"
   - "python-development:qa-backend-py"
+  - "general:data-architecture-postgre"
   - "general:github-workflow"
 library:
   id: 060ad4b1-ec42-48f8-bae6-eb07c2aaeb69

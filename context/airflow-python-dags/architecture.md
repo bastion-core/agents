@@ -40,6 +40,15 @@ Este documento describe la arquitectura y organización de los repositorios de D
 - **Alembic**: solo para tablas internas de la aplicación (auditoría de corridas, registries internos). Nunca toca `raw`, `stg` ni `core`.
 - **Orden de despliegue**: la migración que crea o altera una tabla debe aplicarse antes de desplegar el DAG que la consume.
 
+## dbt (solo en repos que ya lo usan)
+
+Algunos repos tienen un proyecto dbt (`sql/dbt_project/` o `dbt/`) para ciertos dominios. Las reglas:
+
+- **Un dueño por tabla**: una tabla la escribe el pipeline Python o la materializa dbt, nunca ambos. Si dbt la materializa, no tiene archivo de creación en `sql/`.
+- **Por dominio**: la ingesta a `raw` es siempre Python. De `stg` hacia arriba, cada dominio usa una sola herramienta. Pasar un dominio a dbt es una decisión de arquitectura (ADR), no parte de una tarea.
+- **Ejecución**: el DAG corre `dbt build --select <dominio>` como tarea posterior a la carga, con la ventana del run en `--vars`. Sin Cosmos.
+- **Estándar y revisión**: skill `python-development:analytics-engineer` y reviewer `python-development:reviewer-dbt-models-py`.
+
 ## Organización de DAGs
 
 - Los archivos de DAG viven en `dags/` y se nombran `<dominio>_<proceso>_dag.py`.
