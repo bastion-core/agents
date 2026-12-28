@@ -1,11 +1,12 @@
 ---
 name: data-analyst-bi
-description: Estándares de análisis de negocio y BI sobre el DWH en PostgreSQL. Traduce una pregunta de negocio en una ficha de KPI sin ambigüedad, una consulta SQL analítica reproducible y una especificación de dashboard en Superset. La ficha de KPI es la definición única de la métrica que usan el analista, el pipeline y el reviewer.
+description: Estándares de análisis de negocio y BI sobre el DWH en PostgreSQL. Traduce una pregunta de negocio en una ficha de KPI sin ambigüedad, una consulta SQL analítica reproducible y una especificación de dashboard (Superset o Metabase). La ficha de KPI es la definición única de la métrica que usan el analista, el pipeline y el reviewer.
 routing:
   stacks:
   - sql
   - postgresql
   - superset
+  - metabase
   path_globs:
   - "**/kpis/**"
   - "**/analyses/**/*.sql"
@@ -29,7 +30,7 @@ scaffold de Airflow o dbt.
 - `references/kpi_card.md`: de la pregunta de negocio a la ficha de KPI, y cómo se registra la métrica.
 - `references/sql_analytical_patterns.md`: patrones de SQL analítico (CTEs, ratios seguros, variaciones,
   cohortes, embudos, ventanas móviles) con fechas reproducibles.
-- `references/dashboard_specifications.md`: especificación de un dashboard en Superset.
+- `references/dashboard_specifications.md`: especificación de un dashboard, con reglas para Superset y Metabase.
 
 ## Flujo
 
@@ -43,7 +44,7 @@ Pregunta de negocio -> Ficha de KPI -> SQL analítico -> Dashboard
    métricas del repo, reutilizar su definición; no crear una segunda versión con otro nombre.
 3. **SQL**: escribir la consulta sobre `core`/`marts`, con la ventana de fechas explícita y el ratio
    calculado desde numerador y denominador agregados.
-4. **Dashboard**: especificarlo (`dashboard_specifications.md`) antes de construirlo en Superset.
+4. **Dashboard**: especificarlo (`dashboard_specifications.md`) antes de construirlo en la herramienta de BI que use la organización (Superset o Metabase).
 
 ## Cuándo la métrica pasa a producción
 
