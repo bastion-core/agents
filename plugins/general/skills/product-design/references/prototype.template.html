@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="es"><!-- lang: idioma del producto -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipo · {{funcionalidad}}</title>
+<!--
+  PLANTILLA DE PROTOTIPO. Un flujo = un archivo. Sin recursos externos: ni fuentes, ni scripts, ni imágenes remotas.
+  Se editan los bloques 1 y 2 (estilos), PANTALLAS (HTML) y A, B y C (script). La estructura (3) y el motor (D) no se tocan;
+  la única excepción es agregar a #rv-scenario un <option> con un escenario propio del flujo (ver bloque C).
+
+  Convenciones:
+    data-screen="id" data-title="…"        una pantalla; la primera del documento es la inicial
+    data-go="id"                           va a una pantalla
+    data-back                              vuelve a la anterior sin salir nunca del prototipo
+    data-action="nombre"                   ejecuta actions.nombre: con clic en un control, con envío en un <form>
+    data-when="carga|exito|vacio|error"    bloque visible solo en ese estado; lo cambia proto.show(estado, id)
+    data-pending="diseno|producto"         propuesta pendiente de Diseño · regla que product aún no definió
+                                           (si el flujo necesita un valor para funcionar, es provisional y se ve marcado)
+
+  Las pantallas «lista» y «nuevo» son un ejemplo de uso y se reemplazan por completo.
+-->
+<style>
+/* 1. TOKENS DEL PROYECTO. Los valores neutros se reemplazan por los del proyecto, anotando su origen.
+      Las pantallas solo usan estas variables, nunca valores sueltos. Si el proyecto no tiene sistema de
+      diseño disponible, se dejan como están y la ficha deja la fidelidad visual «sin verificar». */
+:root{
+  /* origen: {{ruta:línea o documento}} */
+  --color-bg:#ffffff; --color-surface:#f4f4f4; --color-border:#c9c9c9;
+  --color-text:#1a1a1a; --color-text-muted:#5c5c5c;
+  --color-primary:#1a1a1a; --color-on-primary:#ffffff;
+  --color-success:#1e6b3a; --color-warning:#7a5200; --color-danger:#a3211c;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; /* familia del proyecto primero; la del sistema de respaldo */
+  --text-s:.875rem; --text-m:1rem; --text-l:1.25rem; --text-xl:1.5rem;
+  --space:8px; --radius:4px; --target:44px;
+}
+
+/* 2. COMPONENTES DEL PROYECTO. Representan los componentes existentes (forma, jerarquía y estados) solo con
+      tokens. Iconos: SVG en línea. Lo que sigue es el mínimo del ejemplo y se reemplaza. */
+.screen{display:grid;gap:calc(var(--space)*2);align-content:start;padding:calc(var(--space)*2)}
+.screen h1{margin:0;font-size:var(--text-xl)}
+.btn{min-height:var(--target);padding:0 calc(var(--space)*2);border:1px solid var(--color-primary);border-radius:var(--radius);background:var(--color-primary);color:var(--color-on-primary);font:inherit;cursor:pointer}
+.btn.secondary{background:transparent;color:var(--color-primary)}
+.field{display:grid;gap:var(--space)}
+.field input{min-height:var(--target);padding:0 var(--space);border:1px solid var(--color-border);border-radius:var(--radius);font:inherit}
+.field input[aria-invalid="true"]{border-color:var(--color-danger)}
+.hint{color:var(--color-text-muted);font-size:var(--text-s)}
+.error{min-height:1.5em;margin:0;color:var(--color-danger);font-size:var(--text-s)} /* espacio reservado: al aparecer no mueve nada */
+p.error{min-height:3em}
+.list{display:grid;gap:var(--space);margin:0;padding:0;list-style:none}
+.list li{padding:calc(var(--space)*1.5);border:1px solid var(--color-border);border-radius:var(--radius);background:var(--color-surface)}
+
+/* 3. ESTRUCTURA: no editar. La barra de revisión es de la herramienta, no del producto. */
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:#e6e6e6;font:14px/1.4 system-ui,sans-serif}
+.rv{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;background:#1f1f1f;color:#fff}
+.rv label{display:flex;gap:6px;align-items:center}
+.rv select,.rv button{min-height:28px;font:inherit}
+.rv #rv-check[data-ok="false"]{color:#ffd27a}
+.rv #rv-toggle{margin-left:auto}
+body.rv-off .rv>:not(b,#rv-meta,#rv-toggle){display:none} /* plegada: queda la versión y el acceso a «Revisión» */
+.stage{flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start;padding:16px;overflow:auto}
+#app{width:100%;min-height:100%;overflow:auto;background:var(--color-bg);color:var(--color-text);font-family:var(--font);font-size:var(--text-m);line-height:1.5}
+body[data-platform="mobile"] #app{width:390px;min-height:0;height:min(844px,100%);border:1px solid #b5b5b5}
+@media (max-width:480px){.stage{padding:0}body[data-platform="mobile"] #app{width:100%;height:100%;border:0}}
+#app :focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+#app h1[tabindex="-1"]{outline:0} /* el título recibe el foco al cambiar de pantalla, sin mostrar borde */
+#app [inert] :is(button,input,select,textarea){opacity:.6} /* pantalla con una escritura en curso */
+[data-pending]{position:relative;outline:2px dashed #b45f00;outline-offset:2px}
+[data-pending]::after{content:"Propuesta · Diseño";position:absolute;top:-10px;right:4px;padding:0 6px;background:#b45f00;color:#fff;font:11px/16px system-ui,sans-serif}
+[data-pending="producto"]::after{content:"Pendiente · Producto"}
+body:is(.marks-off,.rv-off) [data-pending]{outline:0}
+body:is(.marks-off,.rv-off) [data-pending]::after{content:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-platform="mobile"><!-- mobile | web -->
+
+<aside class="rv" aria-label="Herramientas de revisión">
+  <b>PROTOTIPO</b><span id="rv-meta"></span>
+  <label>Pantalla <select id="rv-screen"></select></label>
+  <label>Inicio <select id="rv-start"></select></label>
+  <label>Escenario <select id="rv-scenario"><option>normal</option><option>lento</option><option>error</option></select></label>
+  <label><input type="checkbox" id="rv-marks" checked> Pendientes</label>
+  <button type="button" id="rv-reset">Reiniciar</button>
+  <span id="rv-check" role="status"></span>
+  <button type="button" id="rv-toggle">Ocultar</button>
+</aside>
+
+<div class="stage"><div id="app">
+<!-- PANTALLAS -->
+
+  <main data-screen="lista" data-title="Elementos" class="screen">
+    <h1>Elementos</h1>
+    <p data-when="carga" class="hint" role="status">Cargando elementos…</p>
+    <p data-when="vacio">Todavía no hay elementos. Agrega el primero.</p>
+    <div data-when="error" role="alert">
+      <p class="error">No pudimos cargar los elementos. Revisa tu conexión e inténtalo de nuevo.</p>
+      <button type="button" class="btn secondary" data-action="cargarLista">Reintentar</button>
+    </div>
+    <ul data-when="exito" class="list" id="lista-items"></ul>
+    <button type="button" class="btn" data-go="nuevo">Agregar elemento</button>
+  </main>
+
+  <main data-screen="nuevo" data-title="Nuevo elemento" class="screen">
+    <h1>Nuevo elemento</h1>
+    <form data-action="guardar" novalidate class="field">
+      <label for="nombre">Nombre</label>
+      <input id="nombre" name="nombre" autocomplete="off" aria-describedby="nombre-ayuda nombre-error">
+      <span id="nombre-ayuda" class="hint">Máximo 40 caracteres</span>
+      <span id="nombre-error" class="error" role="alert"></span>
+      <p id="guardar-error" class="error" role="alert"></p>
+      <button type="submit" class="btn">Guardar</button>
+      <button type="button" class="btn secondary" data-action="cancelar">Cancelar</button>
+    </form>
+  </main>
+
+</div></div>
+
+<script>
+/* A. CONFIGURACIÓN. `version` es la versión de la última fila de «Revisión de Diseño» en design.md: cambian juntas. */
+const META = { id: '{{funcionalidad}}', version: 1 };
+
+/* B. DATOS FICTICIOS: verosímiles para el dominio; nunca datos reales de personas. Cada entrada de `seeds` es
+      un punto de partida del recorrido y aparece en «Inicio» de la barra; la primera es la inicial. */
+const seeds = {
+  'con datos': { items: [{ nombre: 'Elemento de ejemplo' }] },
+  'vacío': { items: [] }
+};
+
+/* C. ENTRADAS Y ACCIONES. enter.<id> corre al entrar a esa pantalla; actions.<nombre> responde a data-action.
+      proto.request(fn) simula una lectura: espera, y en el escenario «error» falla antes de ejecutar fn. fn
+      recibe una copia de los datos. Lee siempre de proto.store sin guardar referencias entre solicitudes.
+      proto.write(fn) aplica los cambios de la copia solo si fn termina bien, incluso si es asíncrona.
+      Mientras dura una escritura, el motor deja inerte su pantalla y
+      no empieza ninguna otra acción. No se repite, no se contradice y no se abandona, tampoco con «atrás»;
+      otra escritura pedida mientras dura no se ejecuta y falla. La acción llama a proto.write antes de
+      cualquier espera (lo que necesite leer, lo lee dentro de fn) y solo muestra que está en curso y qué
+      pasó al terminar.
+      proto.go(id, true) reemplaza la pantalla actual en el historial: «atrás» no vuelve a ella.
+      Otro comportamiento alterno (un rechazo, por ejemplo) se agrega como <option> en #rv-scenario y se lee
+      en proto.scenario. Mientras hay una solicitud en curso, «Inicio» y «Escenario» esperan a que termine.
+      Cambiar «Inicio» recarga el prototipo: ningún borrador ni aviso pasa de un conjunto de datos a otro. */
+const enter = {
+  lista: () => actions.cargarLista()
+};
+const actions = {
+  async cargarLista() {
+    proto.show('carga', 'lista');
+    try {
+      const items = await proto.request(store => store.items);
+      $('#lista-items').replaceChildren(...items.map(item => Object.assign(document.createElement('li'), { textContent: item.nombre })));
+      proto.show(items.length ? 'exito' : 'vacio', 'lista');
+    } catch { proto.show('error', 'lista'); }
+  },
+  async guardar(form) {
+    const input = form.elements.nombre, boton = $('[type="submit"]', form), valor = input.value.trim();
+    const error = !valor ? 'Escribe un nombre.' : valor.length > 40 ? 'El nombre admite máximo 40 caracteres.' : '';
+    avisar(form, error);
+    if (error) return input.focus(); // lo escrito se conserva para corregirlo
+    boton.textContent = 'Guardando…';
+    try {
+      await proto.write(store => { store.items.push({ nombre: valor }); });
+      form.reset();
+      proto.go('lista', true);
+    } catch {
+      avisar(form, '', 'No pudimos guardar el elemento. Lo que escribiste sigue aquí: inténtalo de nuevo.');
+    } finally { boton.textContent = 'Guardar'; }
+  },
+  cancelar(boton) {
+    boton.form.reset();
+    avisar(boton.form);
+    proto.go('lista', true);
+  }
+};
+function avisar(form, campo = '', envio = '') {
+  $('#nombre-error').textContent = campo;
+  $('#guardar-error').textContent = envio;
+  form.elements.nombre.setAttribute('aria-invalid', String(!!campo));
+}
+
+/* D. MOTOR: no editar. */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const KEY = 'proto:' + META.id + ':' + META.version;
+const mem = { // sessionStorage puede estar bloqueado (visor embebido): el prototipo sigue sin persistir entre recargas
+  get() { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } },
+  set(value) { try { sessionStorage.setItem(KEY, JSON.stringify(value)); } catch {} },
+  clear() { try { sessionStorage.removeItem(KEY); } catch {} }
+};
+const clone = value => JSON.parse(JSON.stringify(value));
+const first = () => $('[data-screen]').dataset.screen;
+// Solo para la recarga de «Inicio», incluso si sessionStorage está bloqueado.
+const choice = history.state?.[KEY];
+const saved = choice ? { ...choice, store: clone(seeds[choice.start]) } : mem.get();
+if (choice) history.replaceState(null, '');
+let active = '', timer, pending = 0, busy = null; // busy: la escritura en curso y su pantalla
+const trail = []; // pantallas recorridas dentro del prototipo: nunca es más largo que su historial real
+const hold = step => { // con una solicitud en curso, «Inicio» y «Escenario» esperan: su resultado no puede caer en otros datos
+  pending += step;
+  $('#rv-start').disabled = $('#rv-scenario').disabled = pending > 0;
+};
+const proto = {
+  start: saved ? saved.start : Object.keys(seeds)[0],
+  store: saved ? saved.store : clone(Object.values(seeds)[0]),
+  scenario: saved && saved.scenario || 'normal',
+  go(id, replace) {
+    if (!replace) { location.hash = '#/' + id; return; }
+    trail.pop();
+    location.replace('#/' + id);
+  },
+  back() { if (trail.length > 1) history.back(); else proto.go(first(), true); },
+  show(state, id = active) { $$(`[data-screen="${id}"] [data-when]`).forEach(block => { block.hidden = !block.dataset.when.split(' ').includes(state); }); },
+  wait: ms => new Promise(resolve => setTimeout(resolve, ms)),
+  async request(run, commit = false) {
+    hold(1);
+    try {
+      await proto.wait(proto.scenario === 'lento' ? 3000 : 400);
+      if (proto.scenario === 'error') throw new Error('Error simulado');
+      const draft = clone(proto.store), result = await run(draft);
+      if (commit) { proto.store = draft; proto.save(); } // una lectura tardía no sobrescribe una escritura
+      return result;
+    } finally { hold(-1); }
+  },
+  write(run) {
+    if (busy) return Promise.reject(new Error('Otra escritura en curso')); // una a la vez: la segunda no se ejecuta ni recibe el resultado de la primera
+    const screen = $(`[data-screen="${active}"]`), focused = document.activeElement;
+    screen.inert = true;
+    busy = { screen, done: proto.request(run, true).finally(() => {
+      busy = null;
+      screen.inert = false;
+      if (!screen.hidden) focused.focus(); // si se sigue en la pantalla (un error), el foco vuelve a donde estaba
+    }) };
+    return busy.done;
+  },
+  save() { mem.set({ start: proto.start, store: proto.store, scenario: proto.scenario }); }
+};
+function route() {
+  const screens = $$('[data-screen]');
+  const screen = screens.find(s => s.dataset.screen === location.hash.slice(2)) || screens[0];
+  active = screen.dataset.screen;
+  if (trail[trail.length - 2] === active) trail.pop();
+  else if (trail[trail.length - 1] !== active) trail.push(active);
+  if (busy) { // una escritura en curso no se abandona: se vuelve a su pantalla sin reiniciarla
+    if (busy.screen !== screen) proto.go(busy.screen.dataset.screen, true); else $('#rv-screen').value = active;
+    return;
+  }
+  screens.forEach(s => { s.hidden = s !== screen; });
+  document.title = (screen.dataset.title || active) + ' · Prototipo';
+  $('#rv-screen').value = active;
+  $('#app').scrollTop = 0;
+  const heading = $('h1', screen);
+  if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+  if (enter[active]) enter[active](screen);
+}
+function check() { // solo detecta referencias rotas; que una acción haga lo esperado se comprueba recorriendo el flujo
+  const ids = $$('[data-screen]').map(s => s.dataset.screen), bad = [];
+  const link = el => { const href = el.getAttribute('href') || ''; return href.startsWith('#/') ? href.slice(2) : ''; };
+  $$('#app [data-go], #app a[href^="#/"]').forEach(el => { const id = el.dataset.go || link(el); if (!ids.includes(id)) bad.push(`el destino «${id}» no existe`); });
+  $$('#app [data-action]').forEach(el => { if (typeof actions[el.dataset.action] !== 'function') bad.push(`actions.${el.dataset.action} no es una función`); });
+  $$('#app button, #app a, #app [role="button"]').forEach(el => {
+    const wired = el.dataset.go || 'back' in el.dataset || el.dataset.action || link(el) || el.disabled || (el.type === 'submit' && el.closest('form[data-action]'));
+    if (!wired) bad.push(`control sin conectar: «${el.textContent.trim()}»`);
+  });
+  const out = $('#rv-check');
+  out.dataset.ok = String(!bad.length);
+  out.textContent = bad.length ? `⚠ ${bad.length} referencia(s) por revisar` : '✓ Sin referencias rotas detectadas';
+  out.title = bad.join('\n');
+  if (bad.length) console.warn('Prototipo:', bad);
+}
+for (const [name, run] of Object.entries(actions)) { // con una escritura en curso no empieza ninguna acción, tampoco invocada desde el código
+  if (typeof run === 'function') actions[name] = (...args) => busy ? undefined : run.apply(actions, args);
+}
+const act = (el, event) => { const action = actions[el.dataset.action]; if (typeof action === 'function') action(el, event); };
+document.addEventListener('click', event => {
+  const el = event.target.closest('#app [data-go], #app [data-back], #app [data-action]');
+  if (!el || el.tagName === 'FORM') return;
+  event.preventDefault();
+  if (busy) return;
+  if (el.dataset.go) proto.go(el.dataset.go);
+  else if ('back' in el.dataset) proto.back();
+  else act(el, event);
+});
+document.addEventListener('submit', event => { event.preventDefault(); act(event.target, event); });
+$('#rv-meta').textContent = `v${META.version} · datos ficticios`;
+$('#rv-screen').append(...$$('[data-screen]').map(s => new Option(s.dataset.title || s.dataset.screen, s.dataset.screen)));
+$('#rv-screen').onchange = event => proto.go(event.target.value);
+$('#rv-start').append(...Object.keys(seeds).map(name => new Option(name)));
+$('#rv-start').value = proto.start;
+const restart = (state = null) => { history.replaceState(state, '', location.pathname + location.search); location.reload(); };
+$('#rv-start').onchange = event => { // otro punto de partida: datos nuevos y el prototipo empieza de cero
+  proto.start = event.target.value;
+  proto.store = clone(seeds[proto.start]);
+  proto.save();
+  restart({ [KEY]: { start: proto.start, scenario: proto.scenario } });
+};
+$('#rv-scenario').value = proto.scenario;
+$('#rv-scenario').onchange = event => { proto.scenario = event.target.value; proto.save(); route(); };
+$('#rv-marks').onchange = event => document.body.classList.toggle('marks-off', !event.target.checked);
+$('#rv-reset').onclick = () => { mem.clear(); restart(); };
+const fold = off => { document.body.classList.toggle('rv-off', off); $('#rv-toggle').textContent = off ? 'Revisión' : 'Ocultar'; };
+$('#rv-toggle').onclick = () => fold(!document.body.classList.contains('rv-off'));
+if (matchMedia('(max-width:480px)').matches) fold(true); // en un teléfono abre plegada: no le quita pantalla al producto
+new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(check, 150); }).observe($('#app'), { childList: true, subtree: true });
+addEventListener('hashchange', route);
+route();
+check();
+</script>
+</body>
+</html>
