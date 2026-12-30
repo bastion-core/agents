@@ -469,10 +469,12 @@ claude-agents/
 │   │   ├── README.md
 │   │   ├── agents/
 │   │   │   ├── architect.md             # Agente de arquitectura
-│   │   │   └── data-analyst-bi.md       # Agente de análisis y BI
+│   │   │   ├── data-analyst-bi.md       # Agente de análisis y BI
+│   │   │   └── product-designer.md      # Agente de diseño de producto
 │   │   └── skills/
 │   │       ├── data-analyst-bi/         # Fichas de KPI, SQL analítico, dashboards
 │   │       ├── data-architecture-postgre/ # Diseño de tablas del DWH
+│   │       ├── product-design/          # Prototipo navegable y ficha de diseño
 │   │       └── spec-reviewer/           # Revisor de specs SDD
 │   ├── python-development/              # Ecosistema Python
 │   │   ├── README.md
